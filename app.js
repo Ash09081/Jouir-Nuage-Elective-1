@@ -655,15 +655,75 @@ if (loginForm) {
   });
 }
 
-document
-  .getElementById("google-demo")
-  ?.addEventListener("click", () =>
-    toast("Google sign-in is not connected yet."),
-  );
-document.getElementById("forgot-link")?.addEventListener("click", (event) => {
-  event.preventDefault();
-  toast("Password recovery is not available on this website.");
+const googleButton = document.getElementById("google-demo");
+googleButton?.addEventListener("click", async () => {
+  if (!window.google?.accounts?.id) {
+    toast("Google sign-in is not available. Please check the page configuration.");
+    return;
+  }
+  let clientId = "";
+  try {
+    ({ clientId } = await apiRequest("/api/auth/google-config"));
+  } catch (error) {
+    toast(error.message);
+    return;
+  }
+  if (!clientId) {
+    toast("Google sign-in is not configured.");
+    return;
+  }
+  googleButton.disabled = true;
+  window.google.accounts.id.initialize({
+    client_id: clientId,
+    callback: async ({ credential }) => {
+      try {
+        const { user } = await apiRequest("/api/auth/google", {
+          method: "POST",
+          body: { credential },
+        });
+        await syncServerUser(user);
+        await continueAsCustomer(user.email, "Signed in with Google.");
+      } catch (error) {
+        console.error("Could not complete Google sign-in.", error);
+        toast(error.message);
+      } finally {
+        googleButton.disabled = false;
+      }
+    },
+  });
+  window.google.accounts.id.prompt();
 });
+
+document.getElementById("forgot-link")?.addEventListener("click", async (event) => {
+  event.preventDefault();
+  const email = window.prompt("Enter the email address for your account:");
+  if (!email) return;
+  try {
+    await apiRequest("/api/auth/forgot-password", {
+      method: "POST",
+      body: { email: email.trim().toLowerCase() },
+    });
+    toast("If that account exists, password reset instructions have been sent.");
+  } catch (error) {
+    toast(error.message);
+  }
+});
+
+const resetToken = new URLSearchParams(window.location.search).get("resetToken");
+if (resetToken && document.getElementById("login-form")) {
+  const resetPassword = window.prompt("Enter a new password (at least 8 characters):");
+  if (resetPassword) {
+    apiRequest("/api/auth/reset-password", {
+      method: "POST",
+      body: { token: resetToken, password: resetPassword },
+    })
+      .then(() => {
+        toast("Password updated successfully. You can now log in.");
+        window.history.replaceState({}, "", "login.html");
+      })
+      .catch((error) => toast(error.message));
+  }
+}
 document.getElementById("signup-link")?.addEventListener("click", (event) => {
   event.preventDefault();
   window.location.href = "signup.html";

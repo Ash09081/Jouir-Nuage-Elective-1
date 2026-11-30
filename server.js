@@ -8,6 +8,8 @@ const session = require("express-session");
 const connectPgSimple = require("connect-pg-simple");
 const rateLimit = require("express-rate-limit");
 const { Pool } = require("pg");
+const { OAuth2Client } = require("google-auth-library");
+const nodemailer = require("nodemailer");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -17,6 +19,9 @@ const scrypt = promisify(crypto.scrypt);
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const PgSessionStore = connectPgSimple(session);
 const isProduction = process.env.NODE_ENV !== "development";
+const googleClient = process.env.GOOGLE_CLIENT_ID
+  ? new OAuth2Client(process.env.GOOGLE_CLIENT_ID)
+  : null;
 
 if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
   throw new Error("SESSION_SECRET must contain at least 32 characters.");
@@ -537,9 +542,14 @@ const loginLimiter = rateLimit({
 });
 app.use("/api/auth/login", loginLimiter);
 app.use("/api/auth/register", loginLimiter);
+app.use("/api/auth/forgot-password", loginLimiter);
 
 app.get("/api/health", (request, response) => {
   response.json({ status: "ok", name: "Jouir Nuage" });
+});
+
+app.get("/api/auth/google-config", (request, response) => {
+  response.json({ clientId: process.env.GOOGLE_CLIENT_ID || "" });
 });
 
 app.get("/api/auth/me", requireSessionUser, (request, response) => {
@@ -811,6 +821,136 @@ app.post("/api/auth/login", async (request, response, next) => {
     response.json({ user: publicUser(user) });
   } catch (error) {
     next(error);
+  }
+});
+
+app.post("/api/auth/google", async (request, response, next) => {
+  try {
+    if (!googleClient) {
+      throw new HttpError(503, "Google sign-in is not configured.");
+    }
+    const credential = String(request.body.credential || "");
+    if (!credential) throw new HttpError(400, "Google credential is required.");
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+    const payload = ticket.getPayload();
+    if (!payload?.email || payload.email_verified !== true) {
+      throw new HttpError(401, "Google could not verify this email address.");
+    }
+
+    const email = validateEmail(payload.email);
+    const firstName = validateText(payload.given_name || "", "First name", 80, false);
+    const lastName = validateText(payload.family_name || "", "Last name", 80, false);
+    const googleSubject = String(payload.sub || "");
+    if (!googleSubject) throw new HttpError(401, "Invalid Google account.");
+
+    const { rows } = await pool.query(
+      `INSERT INTO app_users
+         (email, password_hash, first_name, last_name, phone, role, google_subject)
+       VALUES ($1, NULL, $2, $3, '', 'customer', $4)
+       ON CONFLICT (email) DO UPDATE SET
+         google_subject = COALESCE(app_users.google_subject, EXCLUDED.google_subject),
+         first_name = CASE WHEN app_users.first_name = '' THEN EXCLUDED.first_name ELSE app_users.first_name END,
+         last_name = CASE WHEN app_users.last_name = '' THEN EXCLUDED.last_name ELSE app_users.last_name END
+       RETURNING id, email, first_name, last_name, phone, role`,
+      [email, firstName, lastName, googleSubject],
+    );
+    await createSession(request, rows[0].id);
+    response.json({ user: publicUser(rows[0]) });
+  } catch (error) {
+    if (error?.message?.includes("Token used")) {
+      return next(new HttpError(401, "Google sign-in failed. Please try again."));
+    }
+    next(error);
+  }
+});
+
+app.post("/api/auth/forgot-password", async (request, response, next) => {
+  try {
+    const email = validateEmail(request.body.email);
+    const { rows } = await pool.query(
+      "SELECT id, email FROM app_users WHERE email = $1",
+      [email],
+    );
+
+    if (rows[0] && process.env.SMTP_HOST) {
+      const token = crypto.randomBytes(32).toString("hex");
+      const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+      await pool.query(
+        `INSERT INTO password_reset_tokens (token_hash, user_id, expires_at)
+         VALUES ($1, $2, $3)`,
+        [tokenHash, rows[0].id, expiresAt],
+      );
+      const configuredBase = process.env.PUBLIC_APP_URL || `${request.protocol}://${request.get("host")}`;
+      const resetUrl = `${configuredBase.replace(/\/$/, "")}/login.html?resetToken=${encodeURIComponent(token)}`;
+      const transporter = nodemailer.createTransport({
+        host: process.env.SMTP_HOST,
+        port: Number(process.env.SMTP_PORT) || 587,
+        secure: process.env.SMTP_SECURE === "true",
+        auth: process.env.SMTP_USER
+          ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+          : undefined,
+      });
+      await transporter.sendMail({
+        from: process.env.SMTP_FROM || process.env.SMTP_USER,
+        to: email,
+        subject: "Reset your Jouir Nuage password",
+        text: `Reset your password within one hour:\n${resetUrl}`,
+        html: `<p>Reset your password within one hour:</p><p><a href="${resetUrl}">Reset password</a></p>`,
+      });
+    }
+
+    response.json({
+      message: "If an account exists for that email, password reset instructions have been sent.",
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post("/api/auth/reset-password", async (request, response, next) => {
+  let client;
+  try {
+    const token = String(request.body.token || "");
+    const password = String(request.body.password || "");
+    if (!/^[a-f0-9]{64}$/i.test(token)) {
+      throw new HttpError(400, "Invalid or expired reset link.");
+    }
+    if (password.length < 8 || password.length > 200) {
+      throw new HttpError(400, "Password must be at least 8 characters.");
+    }
+    const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+    client = await pool.connect();
+    await client.query("BEGIN");
+    const { rows } = await client.query(
+      `SELECT user_id FROM password_reset_tokens
+       WHERE token_hash = $1 AND used_at IS NULL AND expires_at > NOW()
+       FOR UPDATE`,
+      [tokenHash],
+    );
+    if (!rows[0]) throw new HttpError(400, "Invalid or expired reset link.");
+
+    const passwordHash = await hashPassword(password);
+    await client.query("UPDATE app_users SET password_hash = $1 WHERE id = $2", [
+      passwordHash,
+      rows[0].user_id,
+    ]);
+    await client.query(
+      "UPDATE password_reset_tokens SET used_at = NOW() WHERE token_hash = $1",
+      [tokenHash],
+    );
+    await client.query("COMMIT");
+    response.json({ message: "Password updated successfully." });
+  } catch (error) {
+    try {
+      if (client) await client.query("ROLLBACK");
+    } catch {}
+    next(error);
+  } finally {
+    if (client) client.release();
   }
 });
 
@@ -1438,12 +1578,22 @@ async function initializeDatabase() {
     CREATE TABLE IF NOT EXISTS app_users (
       id BIGSERIAL PRIMARY KEY,
       email TEXT NOT NULL UNIQUE,
-      password_hash TEXT NOT NULL,
+      password_hash TEXT,
       first_name TEXT NOT NULL DEFAULT '',
       last_name TEXT NOT NULL DEFAULT '',
       phone TEXT NOT NULL DEFAULT '',
       role TEXT NOT NULL DEFAULT 'customer'
         CHECK (role IN ('customer', 'admin')),
+      google_subject TEXT UNIQUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    ALTER TABLE app_users ALTER COLUMN password_hash DROP NOT NULL;
+    ALTER TABLE app_users ADD COLUMN IF NOT EXISTS google_subject TEXT UNIQUE;
+    CREATE TABLE IF NOT EXISTS password_reset_tokens (
+      token_hash TEXT PRIMARY KEY,
+      user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+      expires_at TIMESTAMPTZ NOT NULL,
+      used_at TIMESTAMPTZ,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE TABLE IF NOT EXISTS products (

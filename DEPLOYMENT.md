@@ -11,6 +11,9 @@ The server stores the product catalog, admin-managed storefront settings, custom
    - `SESSION_SECRET`: a private random value of at least 32 characters. Generate one with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
    - `ADMIN_EMAIL`: the email address you will use to log in as the store administrator.
    - `ADMIN_PASSWORD`: a unique password of at least 12 characters.
+   - `PUBLIC_APP_URL`: the public HTTPS address of the deployed store.
+   - `GOOGLE_CLIENT_ID`: the OAuth 2.0 Web Client ID from Google Cloud Console.
+   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM`: SMTP settings used to send password-reset emails. Configure these to enable the forgot-password feature.
 
 4. Deploy the service. Customers create their own accounts on the public site. Log in with the configured admin email and password to review submitted orders.
 
