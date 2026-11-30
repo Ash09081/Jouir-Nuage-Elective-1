@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Shop — Jouir Nuage</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="index.html"
+        ><span class="brand-mark">J</span
+        ><span><b>JOUIR NUAGE</b><small>PERFUMES</small></span></a
+      ><button
+        class="menu-toggle"
+        aria-label="Toggle menu"
+        aria-expanded="false"
+      >
+        ☰
+      </button>
+      <nav class="nav-links">
+        <a href="index.html">Home</a><a class="active" href="shop.html">Shop</a
+        ><a href="about.html">About</a><a href="contact.html">Contact</a>
+      </nav>
+      <div class="header-actions">
+        <a class="outline-btn" href="login.html">Log In <span>↗</span></a>
+      </div>
+    </header>
+    <main>
+      <section class="shop-hero">
+        <p class="eyebrow">THE FRAGRANCE EDIT</p>
+        <h1>Find your <em>signature.</em></h1>
+        <p>
+          Explore a considered collection of scents for every mood and moment.
+        </p>
+        <div class="shop-breadcrumb">
+          <a href="index.html">HOME</a><span>/</span> SHOP
+        </div>
+      </section>
+      <section class="catalog section-wrap" id="catalog">
+        <div class="catalog-top">
+          <div>
+            <p class="eyebrow">OUR COLLECTION</p>
+            <h2>Perfume <em>catalog</em></h2>
+            <p class="muted" id="result-count">Showing all fragrances</p>
+          </div>
+          <div class="search-box">
+            <input
+              id="search-input"
+              type="search"
+              placeholder="Search by perfume or brand..."
+            /><button id="search-btn" aria-label="Search">⌕</button>
+          </div>
+        </div>
+        <div class="catalog-layout">
+          <aside class="filters">
+            <div class="filter-title">
+              <b>FILTER BY</b><button id="clear-filters">CLEAR ALL</button>
+            </div>
+            <div class="filter-group">
+              <h3>Category</h3>
+              <label
+                ><input
+                  type="checkbox"
+                  value="Men's Perfume"
+                  class="category-filter"
+                />
+                Men's perfume</label
+              ><label
+                ><input
+                  type="checkbox"
+                  value="Women's Perfume"
+                  class="category-filter"
+                />
+                Women's perfume</label
+              ><label
+                ><input
+                  type="checkbox"
+                  value="Unisex"
+                  class="category-filter"
+                />
+                Unisex</label
+              >
+            </div>
+            <div class="filter-group">
+              <h3>Price range</h3>
+              <div class="price-inputs">
+                <label
+                  >MIN
+                  <input
+                    id="min-price"
+                    type="number"
+                    min="250"
+                    value="250" /></label
+                ><label
+                  >MAX
+                  <input
+                    id="max-price"
+                    type="number"
+                    min="250"
+                    max="500"
+                    value="500"
+                /></label>
+              </div>
+              <input
+                type="range"
+                id="price-range"
+                min="250"
+                max="500"
+                step="10"
+                value="500"
+              />
+              <p class="muted">Up to ₱<span id="price-value">500</span></p>
+            </div>
+            <button class="gold-btn filter-apply" id="apply-filters">
+              APPLY FILTERS
+            </button>
+          </aside>
+          <section class="catalog-results">
+            <div class="sort-row">
+              <span>CURATED FRAGRANCES</span
+              ><select id="sort-select" aria-label="Sort products">
+                <option value="featured">Sort: Featured</option>
+                <option value="low">Price: Low to high</option>
+                <option value="high">Price: High to low</option>
+                <option value="az">Name: A to Z</option>
+              </select>
+            </div>
+            <div class="product-grid shop-grid" id="shop-products"></div>
+            <div class="empty-state" id="empty-state" hidden>
+              No fragrances match your filters. Try changing your search.
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+    <footer id="contact">
+      <div class="footer-main">
+        <a class="brand footer-brand" href="index.html"
+          ><span class="brand-mark">J</span
+          ><span><b>JOUIR NUAGE</b><small>PERFUMES</small></span></a
+        >
+        <p>Find the fragrance that feels like you.</p>
+        <div>
+          <b>EXPLORE</b><a href="index.html">Home</a><a href="shop.html">Shop</a
+          ><a href="about.html">About</a><a href="contact.html">Contact</a
+          ><a href="login.html">Log In</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 JOUIR NUAGE. ALL RIGHTS RESERVED.</span
+        ><span>MADE FOR THE MEMORIES THAT LINGER.</span>
+      </div>
+    </footer>
+    <script src="app.js"></script>
+  </body>
+</html>

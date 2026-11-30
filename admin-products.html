@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#11100e" />
+    <title>Manage Products — Jouir Nuage</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="admin-page" data-admin-page="products">
+    <header class="admin-topbar">
+      <a class="brand" href="index.html"><span class="brand-mark">J</span><span><b>JOUIR NUAGE</b><small>STORE ADMIN</small></span></a>
+      <div class="admin-top-actions">
+        <a class="admin-messages-link" id="admin-messages-link" href="admin-messages.html">MESSAGES <span id="admin-message-count">0</span></a>
+        <a href="index.html" target="_blank" rel="noopener">VIEW STORE ↗</a>
+        <button class="admin-logout" type="button" id="admin-logout">LOG OUT</button>
+      </div>
+    </header>
+    <main class="admin-shell">
+      <aside class="admin-sidebar">
+        <p class="eyebrow">STORE MANAGEMENT</p>
+        <nav class="admin-nav" id="admin-navigation" aria-label="Admin sections"></nav>
+        <p class="admin-sidebar-note">Changes are saved in this browser.</p>
+      </aside>
+      <div class="admin-content">
+        <section class="admin-section active">
+          <p class="eyebrow">YOUR COLLECTION</p>
+          <h1>Manage <em>products</em></h1>
+          <p class="admin-lead">Add, update, and remove fragrances shown in your shop.</p>
+          <div class="admin-panel">
+            <h2 id="product-form-title">Add a fragrance</h2>
+            <form id="admin-product-form" class="admin-form-grid">
+              <input id="admin-product-id" type="hidden" />
+              <label>Product name<input id="admin-product-name" required maxlength="80" /></label>
+              <label>Brand<input id="admin-product-brand" value="Jouir Nuage" readonly /></label>
+              <label>Category<select id="admin-product-category" required><option>Unisex</option><option>Men's Perfume</option><option>Women's Perfume</option></select></label>
+              <label>Price (₱)<input id="admin-product-price" type="number" min="250" max="300" step="1" required /></label>
+              <label>Stock quantity<input id="admin-product-stock" type="number" min="0" step="1" value="10" required /></label>
+              <label>Size<input id="admin-product-size" value="250 ml" maxlength="100" required /></label>
+              <label>Tag<input id="admin-product-tag" maxlength="24" placeholder="NEW" /></label>
+              <label>Image URL or path<input id="admin-product-image" type="text" placeholder="assets/perfume.jpg" /></label>
+              <label class="admin-form-wide">Fragrance notes<input id="admin-product-notes" maxlength="120" placeholder="Warm, fresh, and softly spiced" /></label>
+              <label class="admin-form-wide">Description<textarea id="admin-product-description" rows="3" maxlength="300"></textarea></label>
+              <div class="admin-form-actions admin-form-wide">
+                <button class="gold-btn" type="submit" id="save-product-button">SAVE PRODUCT <span>↗</span></button>
+                <button class="secondary-btn" type="button" id="cancel-product-edit" hidden>Cancel edit</button>
+              </div>
+            </form>
+          </div>
+          <div class="admin-panel">
+            <div class="admin-panel-heading"><h2>Current products</h2><span id="admin-product-count"></span></div>
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead><tr><th>FRAGRANCE</th><th>CATEGORY</th><th>PRICE</th><th>STOCK</th><th>ACTIONS</th></tr></thead>
+                <tbody id="admin-product-list"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <footer class="compact-footer"><span>© 2026 JOUIR NUAGE</span><a href="index.html">BACK TO STOREFRONT ↑</a></footer>
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#11100e" />
+    <title>Create an Account — Jouir Nuage</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="index.html"
+        ><span class="brand-mark">J</span
+        ><span><b>JOUIR NUAGE</b><small>PERFUMES</small></span></a
+      >
+      <button
+        class="menu-toggle"
+        aria-label="Toggle menu"
+        aria-expanded="false"
+      >
+        ☰
+      </button>
+      <nav class="nav-links">
+        <a href="index.html">Home</a><a href="shop.html">Shop</a
+        ><a href="about.html">About</a><a href="contact.html">Contact</a
+        >
+      </nav>
+      <div class="header-actions">
+        <a class="outline-btn" href="login.html">Log In <span>↗</span></a>
+      </div>
+    </header>
+    <main class="signup-layout">
+      <section class="signup-story">
+        <div
+          class="signup-story-image"
+          role="img"
+          aria-label="Jouir Nuage fragrances"
+        ></div>
+        <p class="eyebrow">JOIN JOUIR NUAGE</p>
+        <h1>Find a scent<br />that is <em>yours.</em></h1>
+        <p class="signup-story-copy">
+          Create an account to keep your favorite fragrances close and make your
+          next discovery feel effortless.
+        </p>
+        <span class="signup-story-caption"
+          >A SCENT OF YOUR OWN · JOUIR NUAGE</span
+        >
+      </section>
+      <section class="signup-panel">
+        <div class="signup-form-wrap">
+          <p class="eyebrow">YOUR FRAGRANCE JOURNEY</p>
+          <h2>Create <em>account</em></h2>
+          <p class="muted">Sign up to start shopping.</p>
+          <form id="signup-form">
+            <div class="signup-name-fields">
+              <div>
+                <label for="first-name">First name</label>
+                <input
+                  id="first-name"
+                  name="firstName"
+                  type="text"
+                  autocomplete="given-name"
+                  placeholder="First name"
+                  required
+                />
+              </div>
+              <div>
+                <label for="last-name">Last name</label>
+                <input
+                  id="last-name"
+                  name="lastName"
+                  type="text"
+                  autocomplete="family-name"
+                  placeholder="Last name"
+                  required
+                />
+              </div>
+            </div>
+            <label for="signup-email">Email address</label>
+            <input
+              id="signup-email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              placeholder="Enter your email"
+              required
+            />
+            <label for="signup-phone"
+              >Phone number <span>(optional)</span></label
+            >
+            <input
+              id="signup-phone"
+              name="phone"
+              type="tel"
+              autocomplete="tel"
+              placeholder="Your phone number"
+            />
+            <label for="signup-password">Password</label>
+            <input
+              id="signup-password"
+              name="password"
+              type="password"
+              autocomplete="new-password"
+              placeholder="Create a password (8+ characters)"
+              minlength="8"
+              required
+            />
+            <label for="confirm-password">Confirm password</label>
+            <input
+              id="confirm-password"
+              name="confirmPassword"
+              type="password"
+              autocomplete="new-password"
+              placeholder="Re-enter your password"
+              minlength="8"
+              required
+            />
+            <label class="signup-terms" for="terms">
+              <input id="terms" name="terms" type="checkbox" required />
+              <span
+                >I agree to the <a href="terms.html">Terms</a> and
+                <a href="privacy.html">Privacy Policy</a>.</span
+              >
+            </label>
+            <button class="gold-btn full-btn" type="submit">
+              CREATE ACCOUNT <span>↗</span>
+            </button>
+            <p class="form-foot">
+              Already have an account? <a href="login.html">Log in</a>
+            </p>
+          </form>
+        </div>
+      </section>
+    </main>
+    <footer class="compact-footer">
+      <span>© 2026 JOUIR NUAGE</span><a href="index.html">BACK TO HOME ↑</a>
+    </footer>
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#11100e" />
+    <title>Website Preview — Jouir Nuage</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="admin-page admin-preview-page" data-admin-page="preview">
+    <header class="admin-topbar">
+      <a class="brand" href="index.html"><span class="brand-mark">J</span><span><b>JOUIR NUAGE</b><small>STORE ADMIN</small></span></a>
+      <div class="admin-top-actions">
+        <a class="admin-messages-link" id="admin-messages-link" href="admin-messages.html">MESSAGES <span id="admin-message-count">0</span></a>
+        <a href="admin-customization.html">CUSTOMIZE WEBSITE ↗</a>
+        <button class="admin-logout" type="button" id="admin-logout">LOG OUT</button>
+      </div>
+    </header>
+    <main class="admin-shell">
+      <aside class="admin-sidebar">
+        <p class="eyebrow">STORE MANAGEMENT</p>
+        <nav class="admin-nav" id="admin-navigation" aria-label="Admin sections"></nav>
+        <p class="admin-sidebar-note">Previewing the saved storefront.</p>
+      </aside>
+      <div class="admin-content admin-preview-content">
+        <div class="admin-preview-heading">
+          <div><p class="eyebrow">LIVE STOREFRONT</p><h1>Website <em>preview</em></h1></div>
+          <a class="secondary-btn" href="index.html" target="_blank" rel="noopener">OPEN IN NEW TAB ↗</a>
+        </div>
+        <iframe id="store-preview-frame" class="store-preview-frame" title="Jouir Nuage storefront preview" src="index.html"></iframe>
+      </div>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>

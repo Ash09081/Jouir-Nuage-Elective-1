@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#11100e" />
+    <title>Shop Information — Jouir Nuage</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="admin-page" data-admin-page="shop-info">
+    <header class="admin-topbar">
+      <a class="brand" href="index.html"><span class="brand-mark">J</span><span><b>JOUIR NUAGE</b><small>STORE ADMIN</small></span></a>
+      <div class="admin-top-actions">
+        <a class="admin-messages-link" id="admin-messages-link" href="admin-messages.html">MESSAGES <span id="admin-message-count">0</span></a>
+        <a href="index.html" target="_blank" rel="noopener">VIEW STORE ↗</a>
+        <button class="admin-logout" type="button" id="admin-logout">LOG OUT</button>
+      </div>
+    </header>
+    <main class="admin-shell">
+      <aside class="admin-sidebar">
+        <p class="eyebrow">STORE MANAGEMENT</p>
+        <nav class="admin-nav" id="admin-navigation" aria-label="Admin sections"></nav>
+        <p class="admin-sidebar-note">Changes are saved in this browser.</p>
+      </aside>
+      <div class="admin-content">
+        <section class="admin-section active">
+          <p class="eyebrow">YOUR STORE DETAILS</p>
+          <h1>Shop <em>information</em></h1>
+          <p class="admin-lead">Keep your contact details and opening information up to date for customers.</p>
+          <form id="shop-info-form" class="admin-panel admin-form-grid">
+            <label>Store name<input name="storeName" maxlength="60" required /></label>
+            <label>Contact email<input name="email" type="email" maxlength="100" /></label>
+            <label>Phone number<input name="phone" type="tel" maxlength="40" /></label>
+            <label class="admin-form-wide">Address<input name="address" maxlength="160" /></label>
+            <fieldset class="admin-form-wide pickup-schedule-settings">
+              <legend>Pickup schedule</legend>
+              <p>Customers can choose one-hour pickup slots on selected days.</p>
+              <div class="pickup-day-options">
+                <label><input type="checkbox" name="pickupDay" value="1" /> Monday</label>
+                <label><input type="checkbox" name="pickupDay" value="2" /> Tuesday</label>
+                <label><input type="checkbox" name="pickupDay" value="3" /> Wednesday</label>
+                <label><input type="checkbox" name="pickupDay" value="4" /> Thursday</label>
+                <label><input type="checkbox" name="pickupDay" value="5" /> Friday</label>
+                <label><input type="checkbox" name="pickupDay" value="6" /> Saturday</label>
+                <label><input type="checkbox" name="pickupDay" value="0" /> Sunday</label>
+              </div>
+              <div class="pickup-hours-inputs">
+                <label>Opens at<input id="pickup-open-time" type="time" required /></label>
+                <label>Closes at<input id="pickup-close-time" type="time" required /></label>
+              </div>
+              <small id="pickup-schedule-summary">One-hour pickup slots are generated during these hours.</small>
+            </fieldset>
+            <div class="admin-form-actions admin-form-wide">
+              <button class="gold-btn" type="submit">SAVE SHOP INFORMATION <span>↗</span></button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </main>
+    <footer class="compact-footer"><span>© 2026 JOUIR NUAGE</span><a href="index.html">BACK TO STOREFRONT ↑</a></footer>
+    <script src="app.js"></script>
+  </body>
+</html>

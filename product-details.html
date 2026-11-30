@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#11100e" />
+    <title>Perfume Details — Jouir Nuage</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="index.html"
+        ><span class="brand-mark">J</span
+        ><span><b>JOUIR NUAGE</b><small>PERFUMES</small></span></a
+      >
+      <button
+        class="menu-toggle"
+        aria-label="Toggle menu"
+        aria-expanded="false"
+      >
+        ☰
+      </button>
+      <nav class="nav-links">
+        <a href="index.html">Home</a><a class="active" href="shop.html">Shop</a
+        ><a href="about.html">About</a><a href="contact.html">Contact</a>
+      </nav>
+      <div class="header-actions">
+        <a class="outline-btn" href="login.html">Log In <span>↗</span></a>
+      </div>
+    </header>
+    <main class="product-page">
+      <nav class="product-breadcrumb" aria-label="Breadcrumb">
+        <a href="index.html">Home</a><span>/</span
+        ><a href="shop.html">Perfume Catalog</a><span>/</span
+        ><span id="product-breadcrumb-name">Fragrance</span>
+      </nav>
+      <section class="product-detail-layout" aria-labelledby="product-name">
+        <div class="product-gallery">
+          <div class="product-main-image">
+            <img id="product-main-image" src="" alt="" />
+            <span class="gallery-mark">JOUIR NUAGE · PERFUMES</span>
+          </div>
+          <div
+            class="product-thumbnails"
+            id="product-thumbnails"
+            aria-label="Product images"
+          ></div>
+        </div>
+        <div class="product-detail-info">
+          <p class="eyebrow">THE FRAGRANCE EDIT</p>
+          <span class="product-detail-brand" id="product-brand"></span>
+          <h1 id="product-name">Discover your next signature scent</h1>
+          <p class="product-price" id="product-price">₱300</p>
+          <div class="product-rule"></div>
+          <dl class="product-facts">
+            <div>
+              <dt>Brand</dt>
+              <dd id="product-brand-fact"></dd>
+            </div>
+            <div>
+              <dt>Fragrance notes</dt>
+              <dd id="product-notes"></dd>
+            </div>
+            <div>
+              <dt>Scent profile</dt>
+              <dd id="product-profile"></dd>
+            </div>
+            <div>
+              <dt>Available sizes</dt>
+              <dd id="product-sizes"></dd>
+            </div>
+            <div>
+              <dt>Availability</dt>
+              <dd><span class="stock-status" id="product-stock">10 in stock</span></dd>
+            </div>
+          </dl>
+          <h2>Product description</h2>
+          <p class="product-description" id="product-description"></p>
+          <div class="product-detail-actions">
+            <button class="gold-btn" id="product-add-to-cart" type="button">
+              ADD TO CART
+            </button>
+            <a class="gold-btn" id="product-inquiry-link" href="contact.html">
+              INQUIRE ABOUT THIS PERFUME
+              <span>↗</span>
+            </a>
+            <a class="secondary-btn" href="shop.html">BACK TO CATALOG</a>
+          </div>
+          <p class="inquiry-note">
+          </p>
+        </div>
+      </section>
+    </main>
+    <footer id="contact">
+      <div class="footer-main">
+        <a class="brand footer-brand" href="index.html"
+          ><span class="brand-mark">J</span
+          ><span><b>JOUIR NUAGE</b><small>PERFUMES</small></span></a
+        >
+        <p>Find the fragrance that feels like you.</p>
+        <div>
+          <b>EXPLORE</b><a href="index.html">Home</a><a href="shop.html">Shop</a
+          ><a href="about.html">About</a><a href="contact.html">Contact</a
+          ><a href="login.html">Log In</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 JOUIR NUAGE. ALL RIGHTS RESERVED.</span
+        ><span>MADE FOR THE MEMORIES THAT LINGER.</span>
+      </div>
+    </footer>
+    <script src="app.js"></script>
+  </body>
+</html>

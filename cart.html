@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#11100e" />
+    <title>Your Cart — Jouir Nuage</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">J</span>
+        <span><b>JOUIR NUAGE</b><small>PERFUMES</small></span>
+      </a>
+      <button class="menu-toggle" aria-label="Toggle menu" aria-expanded="false">
+        ☰
+      </button>
+      <nav class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="shop.html">Shop</a>
+        <a href="about.html">About</a>
+        <a href="contact.html">Contact</a>
+      </nav>
+      <div class="header-actions">
+        <a class="outline-btn" href="login.html">Log In <span>↗</span></a>
+      </div>
+    </header>
+    <main class="cart-page">
+      <div class="cart-heading">
+        <p class="eyebrow">YOUR JOUIR NUAGE SELECTION</p>
+        <h1>Your <em>shopping cart</em></h1>
+        <p id="cart-account-email" class="muted"></p>
+        <p class="cart-pickup-banner">Pickup only · No delivery available · Pay at pickup</p>
+      </div>
+
+      <section id="cart-login-required" class="cart-message" hidden>
+        <h2>Log in to view your cart</h2>
+        <p>Your cart is saved to your customer account in this browser.</p>
+        <a class="gold-btn" href="login.html">LOG IN TO CONTINUE</a>
+      </section>
+
+      <section id="cart-empty" class="cart-message" hidden>
+        <h2>Your cart is waiting for a fragrance.</h2>
+        <p>Explore the collection and add a scent to reserve for pickup.</p>
+        <a class="gold-btn" href="shop.html">SHOP THE COLLECTION</a>
+      </section>
+
+      <div id="cart-content" class="cart-layout" hidden>
+        <section class="cart-panel">
+          <div class="cart-panel-heading">
+            <h2>Your items</h2>
+            <span id="cart-line-count"></span>
+          </div>
+          <div id="cart-items" class="cart-items"></div>
+          <a class="cart-continue-link" href="shop.html">← CONTINUE SHOPPING</a>
+        </section>
+
+        <aside class="cart-panel cart-checkout-panel">
+          <h2>Pickup reservation</h2>
+          <p class="pickup-location"><b>Pickup location</b><span id="pickup-location"></span></p>
+          <div class="cart-total-row">
+            <span>Subtotal</span>
+            <strong id="cart-subtotal">₱0</strong>
+          </div>
+          <p class="cart-payment-note">No shipping fee. Payment is due when you collect your order.</p>
+          <form id="pickup-reservation-form" class="pickup-form">
+            <label>
+              Name for pickup
+              <input name="customerName" type="text" autocomplete="name" maxlength="100" required />
+            </label>
+            <label>
+              Contact number
+              <input name="phone" type="tel" autocomplete="tel" maxlength="40" required />
+            </label>
+            <label>
+              Preferred pickup date and time
+              <select id="pickup-slot" name="pickupSlot" required></select>
+            </label>
+            <p id="pickup-slot-help" class="pickup-slot-help" aria-live="polite"></p>
+            <button class="gold-btn full-btn" type="submit">RESERVE FOR PICKUP</button>
+          </form>
+        </aside>
+      </div>
+
+      <section id="pickup-confirmation" class="cart-message pickup-confirmation" hidden>
+        <p class="eyebrow">RESERVATION RECEIVED</p>
+        <h2>Your order is reserved for pickup.</h2>
+        <p>Order number: <strong id="pickup-order-number"></strong></p>
+        <p id="pickup-confirmation-location"></p>
+        <p id="pickup-confirmation-time"></p>
+        <p>We’ll contact you to confirm when it is ready. Please pay when you collect it.</p>
+        <a id="pickup-chat-link" class="secondary-btn" href="my-orders.html">CHAT WITH THE SHOP ABOUT PICKUP</a>
+        <a class="gold-btn" href="shop.html">CONTINUE SHOPPING</a>
+      </section>
+    </main>
+    <footer id="contact">
+      <div class="footer-main">
+        <a class="brand footer-brand" href="index.html">
+          <span class="brand-mark">J</span>
+          <span><b>JOUIR NUAGE</b><small>PERFUMES</small></span>
+        </a>
+        <p>Find the fragrance that feels like you.</p>
+        <div>
+          <b>EXPLORE</b>
+          <a href="index.html">Home</a>
+          <a href="shop.html">Shop</a>
+          <a href="about.html">About</a>
+          <a href="contact.html">Contact</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 JOUIR NUAGE. ALL RIGHTS RESERVED.</span>
+        <span>MADE FOR THE MEMORIES THAT LINGER.</span>
+      </div>
+    </footer>
+    <script src="app.js"></script>
+  </body>
+</html>

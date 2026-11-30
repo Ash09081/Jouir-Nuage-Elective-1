@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#11100e" />
+    <title>My Orders &amp; Chats — Jouir Nuage</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">J</span>
+        <span><b>JOUIR NUAGE</b><small>PERFUMES</small></span>
+      </a>
+      <button class="menu-toggle" aria-label="Toggle menu" aria-expanded="false">
+        ☰
+      </button>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="shop.html">Shop</a>
+        <a href="about.html">About</a>
+        <a href="contact.html">Contact</a>
+      </nav>
+      <div class="header-actions">
+        <a class="outline-btn" href="login.html">Log In <span>↗</span></a>
+      </div>
+    </header>
+    <main class="cart-page my-orders-page">
+      <div class="cart-heading">
+        <p class="eyebrow">YOUR JOUIR NUAGE CONVERSATIONS</p>
+        <h1>My <em>orders & chats</em></h1>
+        <p class="muted">Review pickup reservations and chat with the shop about orders or contact enquiries.</p>
+      </div>
+      <section id="my-orders-login-required" class="cart-message" hidden>
+        <h2>Log in to view your orders and chats</h2>
+        <p>Use the customer account with the same email address you entered when reserving or contacting the shop.</p>
+        <a class="gold-btn" href="login.html">LOG IN TO CONTINUE</a>
+      </section>
+      <section id="my-orders-empty" class="cart-message" hidden>
+        <h2>No orders or chats yet.</h2>
+        <p>Reserve a fragrance for pickup or send the shop a message from the Contact page.</p>
+        <a class="gold-btn" href="shop.html">SHOP THE COLLECTION</a>
+      </section>
+      <div id="customer-orders-list" class="pickup-orders-list" aria-live="polite" hidden></div>
+    </main>
+    <footer id="contact">
+      <div class="footer-main">
+        <a class="brand footer-brand" href="index.html">
+          <span class="brand-mark">J</span>
+          <span><b>JOUIR NUAGE</b><small>PERFUMES</small></span>
+        </a>
+        <p>Find the fragrance that feels like you.</p>
+        <div>
+          <b>EXPLORE</b>
+          <a href="index.html">Home</a>
+          <a href="shop.html">Shop</a>
+          <a href="about.html">About</a>
+          <a href="contact.html">Contact</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 JOUIR NUAGE. ALL RIGHTS RESERVED.</span>
+        <span>MADE FOR THE MEMORIES THAT LINGER.</span>
+      </div>
+    </footer>
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#11100e" />
+    <title>Website Customization — Jouir Nuage</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="admin-page" data-admin-page="customization">
+    <header class="admin-topbar">
+      <a class="brand" href="index.html"><span class="brand-mark">J</span><span><b>JOUIR NUAGE</b><small>STORE ADMIN</small></span></a>
+      <div class="admin-top-actions">
+        <a class="admin-messages-link" id="admin-messages-link" href="admin-messages.html">MESSAGES <span id="admin-message-count">0</span></a>
+        <a href="index.html" target="_blank" rel="noopener">VIEW STORE ↗</a>
+        <button class="admin-logout" type="button" id="admin-logout">LOG OUT</button>
+      </div>
+    </header>
+    <main class="admin-shell">
+      <aside class="admin-sidebar">
+        <p class="eyebrow">STORE MANAGEMENT</p>
+        <nav class="admin-nav" id="admin-navigation" aria-label="Admin sections"></nav>
+        <p class="admin-sidebar-note">Changes are saved in this browser.</p>
+      </aside>
+      <div class="admin-content">
+        <section class="admin-section active">
+          <p class="eyebrow">MAKE IT YOURS</p>
+          <h1>Website <em>customization</em></h1>
+          <p class="admin-lead">Choose the accent colors used for buttons, highlights, and links across your storefront.</p>
+          <form id="customization-form" class="admin-panel admin-form-grid">
+            <label>Primary accent color<input type="color" name="accent" required /></label>
+            <label>Secondary accent color<input type="color" name="accentDark" required /></label>
+            <div class="admin-customization-swatch admin-form-wide">
+              <span>COLOR PREVIEW</span>
+              <b>Signature fragrance</b>
+              <button type="button" class="gold-btn">SHOP COLLECTION ↗</button>
+            </div>
+            <p class="admin-local-note admin-form-wide">Save your colors first, then preview the storefront with your changes applied.</p>
+            <div class="admin-form-actions admin-form-wide">
+              <button class="gold-btn" type="submit">SAVE CUSTOMIZATION <span>↗</span></button>
+              <button class="secondary-btn" type="button" id="preview-customization">SAVE & PREVIEW WEBSITE ↗</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </main>
+    <footer class="compact-footer"><span>© 2026 JOUIR NUAGE</span><a href="admin-preview.html" target="_blank" rel="noopener">PREVIEW WEBSITE ↑</a></footer>
+    <script src="app.js"></script>
+  </body>
+</html>

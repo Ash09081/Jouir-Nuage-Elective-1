@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#11100e" />
+    <title>Pickup Orders — Jouir Nuage</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="admin-page" data-admin-page="orders">
+    <header class="admin-topbar">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">J</span>
+        <span><b>JOUIR NUAGE</b><small>STORE ADMIN</small></span>
+      </a>
+      <div class="admin-top-actions">
+        <a class="admin-messages-link" id="admin-messages-link" href="admin-messages.html">
+          MESSAGES <span id="admin-message-count">0</span>
+        </a>
+        <a href="index.html" target="_blank" rel="noopener">VIEW STORE ↗</a>
+        <button class="admin-logout" type="button" id="admin-logout">LOG OUT</button>
+      </div>
+    </header>
+    <main class="admin-shell">
+      <aside class="admin-sidebar">
+        <p class="eyebrow">STORE MANAGEMENT</p>
+        <nav class="admin-nav" id="admin-navigation" aria-label="Admin sections"></nav>
+      </aside>
+      <div class="admin-content">
+        <section class="admin-section active">
+          <p class="eyebrow">CUSTOMER PICKUPS</p>
+          <h1>Pickup <em>orders</em></h1>
+          <p class="admin-lead">
+            Review reservations, reply to pickup questions, and mark orders ready or collected. Collected orders leave this list; cancelled orders can be deleted.
+          </p>
+          <div id="admin-orders-list" class="pickup-orders-list" aria-live="polite"></div>
+          <p id="no-pickup-orders" class="admin-empty">
+            No pickup orders to manage. New reservations will appear here; collected orders remain in customer order history.
+          </p>
+        </section>
+      </div>
+    </main>
+    <footer class="compact-footer">
+      <span>© 2026 JOUIR NUAGE</span>
+      <a href="index.html">BACK TO STOREFRONT ↑</a>
+    </footer>
+    <script src="app.js"></script>
+  </body>
+</html>

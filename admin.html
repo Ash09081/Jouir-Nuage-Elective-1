@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#11100e" />
+    <title>Dashboard — Jouir Nuage</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="admin-page" data-admin-page="dashboard">
+    <header class="admin-topbar">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">J</span>
+        <span><b>JOUIR NUAGE</b><small>STORE ADMIN</small></span>
+      </a>
+      <div class="admin-top-actions">
+        <a class="admin-messages-link" id="admin-messages-link" href="admin-messages.html">
+          MESSAGES <span id="admin-message-count">0</span>
+        </a>
+        <a href="index.html" target="_blank" rel="noopener">VIEW STORE ↗</a>
+        <button class="admin-logout" type="button" id="admin-logout">LOG OUT</button>
+      </div>
+    </header>
+    <main class="admin-shell">
+      <aside class="admin-sidebar">
+        <p class="eyebrow">STORE MANAGEMENT</p>
+        <nav class="admin-nav" id="admin-navigation" aria-label="Admin sections"></nav>
+        <p class="admin-sidebar-note">Changes are saved in this browser.</p>
+      </aside>
+      <div class="admin-content">
+        <section class="admin-section active">
+          <p class="eyebrow">YOUR PERFUME HOUSE</p>
+          <h1>Store <em>dashboard</em></h1>
+          <p class="admin-lead">A quick look at products, pickup reservations, inventory, and customer conversations.</p>
+          <div class="admin-stat-grid">
+            <article class="admin-stat">
+              <span>PRODUCTS</span><strong id="dashboard-products">0</strong>
+              <small>In your collection</small>
+            </article>
+            <article class="admin-stat">
+              <span>CONTACT MESSAGES</span><strong id="dashboard-messages">0</strong>
+              <small>Customer enquiries</small>
+            </article>
+            <article class="admin-stat">
+              <span>UNREAD CONTACT CHATS</span><strong id="dashboard-unread">0</strong>
+              <small>Waiting for your review</small>
+            </article>
+            <article class="admin-stat">
+              <span>OPEN PICKUPS</span><strong id="dashboard-open-orders">0</strong>
+              <small>Pending, confirmed, or ready</small>
+            </article>
+            <article class="admin-stat">
+              <span>UNREAD PICKUP CHATS</span><strong id="dashboard-unread-pickup">0</strong>
+              <small>Customer messages to review</small>
+            </article>
+            <article class="admin-stat">
+              <span>LOW STOCK</span><strong id="dashboard-low-stock">0</strong>
+              <small>3 or fewer available</small>
+            </article>
+          </div>
+          <div class="admin-panel dashboard-stock-panel">
+            <div class="admin-panel-heading">
+              <h2>Stock to watch</h2>
+              <a class="table-action" href="admin-products.html">MANAGE PRODUCTS</a>
+            </div>
+            <ul id="dashboard-low-stock-list" class="dashboard-low-stock-list"></ul>
+          </div>
+          <div class="admin-welcome">
+            <div>
+              <p class="eyebrow">A GOOD NEXT STEP</p>
+              <h2>Make your storefront feel <em>like you.</em></h2>
+              <p>Update your collection, customize the look of your website, and preview your latest changes.</p>
+            </div>
+            <a class="gold-btn" href="admin-customization.html">CUSTOMIZE WEBSITE <span>↗</span></a>
+          </div>
+        </section>
+      </div>
+    </main>
+    <footer class="compact-footer">
+      <span>© 2026 JOUIR NUAGE</span>
+      <a href="index.html">BACK TO STOREFRONT ↑</a>
+    </footer>
+    <script src="app.js"></script>
+  </body>
+</html>
