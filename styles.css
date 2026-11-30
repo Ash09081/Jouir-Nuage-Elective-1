@@ -869,35 +869,6 @@ footer {
   width: 100%;
   padding: 16px;
 }
-.form-divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 24px 0;
-  color: #aaa196;
-  font-size: 8px;
-}
-.form-divider:before,
-.form-divider:after {
-  content: "";
-  height: 1px;
-  background: #e8e2d8;
-  flex: 1;
-}
-.google-btn {
-  width: 100%;
-  padding: 13px;
-  border: 1px solid #e5dfd5;
-  background: #fff;
-  font-size: 10px;
-  cursor: pointer;
-  color: #514b43;
-}
-.google-g {
-  font-weight: 700;
-  font-size: 15px;
-  margin-right: 9px;
-}
 .form-foot {
   text-align: center;
   font-size: 10px;

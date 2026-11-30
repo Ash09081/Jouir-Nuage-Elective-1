@@ -8,7 +8,6 @@ const session = require("express-session");
 const connectPgSimple = require("connect-pg-simple");
 const rateLimit = require("express-rate-limit");
 const { Pool } = require("pg");
-const { OAuth2Client } = require("google-auth-library");
 const nodemailer = require("nodemailer");
 
 const app = express();
@@ -19,9 +18,6 @@ const scrypt = promisify(crypto.scrypt);
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const PgSessionStore = connectPgSimple(session);
 const isProduction = process.env.NODE_ENV !== "development";
-const googleClient = process.env.GOOGLE_CLIENT_ID
-  ? new OAuth2Client(process.env.GOOGLE_CLIENT_ID)
-  : null;
 
 if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
   throw new Error("SESSION_SECRET must contain at least 32 characters.");
@@ -548,10 +544,6 @@ app.get("/api/health", (request, response) => {
   response.json({ status: "ok", name: "Jouir Nuage" });
 });
 
-app.get("/api/auth/google-config", (request, response) => {
-  response.json({ clientId: process.env.GOOGLE_CLIENT_ID || "" });
-});
-
 app.get("/api/auth/me", requireSessionUser, (request, response) => {
   response.json({ user: request.user });
 });
@@ -824,58 +816,18 @@ app.post("/api/auth/login", async (request, response, next) => {
   }
 });
 
-app.post("/api/auth/google", async (request, response, next) => {
-  try {
-    if (!googleClient) {
-      throw new HttpError(503, "Google sign-in is not configured.");
-    }
-    const credential = String(request.body.credential || "");
-    if (!credential) throw new HttpError(400, "Google credential is required.");
-    const ticket = await googleClient.verifyIdToken({
-      idToken: credential,
-      audience: process.env.GOOGLE_CLIENT_ID,
-    });
-    const payload = ticket.getPayload();
-    if (!payload?.email || payload.email_verified !== true) {
-      throw new HttpError(401, "Google could not verify this email address.");
-    }
-
-    const email = validateEmail(payload.email);
-    const firstName = validateText(payload.given_name || "", "First name", 80, false);
-    const lastName = validateText(payload.family_name || "", "Last name", 80, false);
-    const googleSubject = String(payload.sub || "");
-    if (!googleSubject) throw new HttpError(401, "Invalid Google account.");
-
-    const { rows } = await pool.query(
-      `INSERT INTO app_users
-         (email, password_hash, first_name, last_name, phone, role, google_subject)
-       VALUES ($1, NULL, $2, $3, '', 'customer', $4)
-       ON CONFLICT (email) DO UPDATE SET
-         google_subject = COALESCE(app_users.google_subject, EXCLUDED.google_subject),
-         first_name = CASE WHEN app_users.first_name = '' THEN EXCLUDED.first_name ELSE app_users.first_name END,
-         last_name = CASE WHEN app_users.last_name = '' THEN EXCLUDED.last_name ELSE app_users.last_name END
-       RETURNING id, email, first_name, last_name, phone, role`,
-      [email, firstName, lastName, googleSubject],
-    );
-    await createSession(request, rows[0].id);
-    response.json({ user: publicUser(rows[0]) });
-  } catch (error) {
-    if (error?.message?.includes("Token used")) {
-      return next(new HttpError(401, "Google sign-in failed. Please try again."));
-    }
-    next(error);
-  }
-});
-
 app.post("/api/auth/forgot-password", async (request, response, next) => {
   try {
+    if (!process.env.SMTP_HOST || !process.env.SMTP_FROM) {
+      throw new HttpError(503, "Password recovery email is not configured. Please contact the store.");
+    }
     const email = validateEmail(request.body.email);
     const { rows } = await pool.query(
       "SELECT id, email FROM app_users WHERE email = $1",
       [email],
     );
 
-    if (rows[0] && process.env.SMTP_HOST) {
+    if (rows[0]) {
       const token = crypto.randomBytes(32).toString("hex");
       const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
       const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
@@ -895,7 +847,7 @@ app.post("/api/auth/forgot-password", async (request, response, next) => {
           : undefined,
       });
       await transporter.sendMail({
-        from: process.env.SMTP_FROM || process.env.SMTP_USER,
+        from: process.env.SMTP_FROM,
         to: email,
         subject: "Reset your Jouir Nuage password",
         text: `Reset your password within one hour:\n${resetUrl}`,
@@ -947,7 +899,9 @@ app.post("/api/auth/reset-password", async (request, response, next) => {
   } catch (error) {
     try {
       if (client) await client.query("ROLLBACK");
-    } catch {}
+    } catch (rollbackError) {
+      console.error("Could not roll back password reset:", rollbackError.message);
+    }
     next(error);
   } finally {
     if (client) client.release();
@@ -1584,11 +1538,9 @@ async function initializeDatabase() {
       phone TEXT NOT NULL DEFAULT '',
       role TEXT NOT NULL DEFAULT 'customer'
         CHECK (role IN ('customer', 'admin')),
-      google_subject TEXT UNIQUE,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     ALTER TABLE app_users ALTER COLUMN password_hash DROP NOT NULL;
-    ALTER TABLE app_users ADD COLUMN IF NOT EXISTS google_subject TEXT UNIQUE;
     CREATE TABLE IF NOT EXISTS password_reset_tokens (
       token_hash TEXT PRIMARY KEY,
       user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,

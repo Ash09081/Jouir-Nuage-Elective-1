@@ -655,45 +655,6 @@ if (loginForm) {
   });
 }
 
-const googleButton = document.getElementById("google-demo");
-googleButton?.addEventListener("click", async () => {
-  if (!window.google?.accounts?.id) {
-    toast("Google sign-in is not available. Please check the page configuration.");
-    return;
-  }
-  let clientId = "";
-  try {
-    ({ clientId } = await apiRequest("/api/auth/google-config"));
-  } catch (error) {
-    toast(error.message);
-    return;
-  }
-  if (!clientId) {
-    toast("Google sign-in is not configured.");
-    return;
-  }
-  googleButton.disabled = true;
-  window.google.accounts.id.initialize({
-    client_id: clientId,
-    callback: async ({ credential }) => {
-      try {
-        const { user } = await apiRequest("/api/auth/google", {
-          method: "POST",
-          body: { credential },
-        });
-        await syncServerUser(user);
-        await continueAsCustomer(user.email, "Signed in with Google.");
-      } catch (error) {
-        console.error("Could not complete Google sign-in.", error);
-        toast(error.message);
-      } finally {
-        googleButton.disabled = false;
-      }
-    },
-  });
-  window.google.accounts.id.prompt();
-});
-
 document.getElementById("forgot-link")?.addEventListener("click", async (event) => {
   event.preventDefault();
   const email = window.prompt("Enter the email address for your account:");

@@ -101,6 +101,29 @@ test("public pages and health checks remain available", async () => {
   });
 });
 
+test("password recovery reports missing SMTP configuration instead of claiming success", async () => {
+  const originalSmtpHost = process.env.SMTP_HOST;
+  const originalSmtpFrom = process.env.SMTP_FROM;
+  delete process.env.SMTP_HOST;
+  delete process.env.SMTP_FROM;
+
+  try {
+    const response = await fetch(`${baseUrl}/api/auth/forgot-password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "customer@example.com" }),
+    });
+
+    assert.equal(response.status, 503);
+    assert.match((await response.json()).error, /email is not configured/i);
+  } finally {
+    if (originalSmtpHost === undefined) delete process.env.SMTP_HOST;
+    else process.env.SMTP_HOST = originalSmtpHost;
+    if (originalSmtpFrom === undefined) delete process.env.SMTP_FROM;
+    else process.env.SMTP_FROM = originalSmtpFrom;
+  }
+});
+
 test("password storage uses salted hashes and verifies the password", async () => {
   const hash = await hashPassword("test-password-with-sufficient-length");
 

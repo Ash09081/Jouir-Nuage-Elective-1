@@ -12,8 +12,7 @@ The server stores the product catalog, admin-managed storefront settings, custom
    - `ADMIN_EMAIL`: the email address you will use to log in as the store administrator.
    - `ADMIN_PASSWORD`: a unique password of at least 12 characters.
    - `PUBLIC_APP_URL`: the public HTTPS address of the deployed store.
-   - `GOOGLE_CLIENT_ID`: the OAuth 2.0 Web Client ID from Google Cloud Console.
-   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM`: SMTP settings used to send password-reset emails. Configure these to enable the forgot-password feature.
+   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM`: SMTP settings used to send password-reset emails. Configure these to enable the forgot-password feature; password recovery will report an error until SMTP host and sender are set.
 
 4. Deploy the service. Customers create their own accounts on the public site. Log in with the configured admin email and password to review submitted orders.
 
