@@ -141,13 +141,28 @@ async function syncServerUser(user) {
     (user?.role === "customer" || user?.role === "admin")
   ) {
     serverPollingStarted = true;
-    window.setInterval(async () => {
+    const refreshContactData = async () => {
       try {
-        await Promise.all([refreshOrderCache(), refreshContactThreads()]);
+        await refreshContactThreads();
       } catch (error) {
-        console.error("Could not refresh shared conversations.", error);
+        console.error("Could not refresh contact conversations.", error);
       }
-    }, 10000);
+    };
+    const refreshOrderData = async () => {
+      try {
+        await refreshOrderCache();
+      } catch (error) {
+        console.error("Could not refresh pickup orders.", error);
+      }
+    };
+    window.setInterval(refreshContactData, 5000);
+    window.setInterval(refreshOrderData, 10000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) {
+        refreshContactData();
+        refreshOrderData();
+      }
+    });
   }
 }
 
