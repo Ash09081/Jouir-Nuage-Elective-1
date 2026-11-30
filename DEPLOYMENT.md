@@ -1,6 +1,6 @@
 # Deploying the shared store on Render
 
-The storefront stores customer accounts, carts, and submitted pickup orders in PostgreSQL. Customers must sign up and log in; an order appears in the admin dashboard after checkout.
+The server stores the product catalog, admin-managed storefront settings, customer accounts, carts, submitted pickup orders, and customer conversations in PostgreSQL. Browser storage is only used as a cache and for temporary session/UI state; it is not the shared source of truth. Customers must sign up and log in; an order appears in the admin dashboard after checkout.
 
 1. Create a PostgreSQL database in Render. Check the current plan and pricing, then copy its **Internal Database URL**.
 2. Create or update the web service for this repository. Use `npm install` as the build command and `npm start` as the start command. Keep the root directory blank.
@@ -14,4 +14,4 @@ The storefront stores customer accounts, carts, and submitted pickup orders in P
 
 4. Deploy the service. Customers create their own accounts on the public site. Log in with the configured admin email and password to review submitted orders.
 
-Do not commit `.env` files, database URLs, or passwords to GitHub. Set secrets only in Render's environment-variable settings. Existing browser-only accounts, carts, and orders are not migrated to PostgreSQL.
+Do not commit `.env` files, database URLs, or passwords to GitHub. Set secrets only in Render's environment-variable settings. The server creates the required database tables at startup. Existing browser-only product edits, store settings, accounts, carts, orders, and conversations are not imported; the database's current catalog and default settings remain authoritative. Customers must sign in to send contact enquiries or chat about a submitted pickup order; conversations are then visible to that customer and the administrator on their respective devices.

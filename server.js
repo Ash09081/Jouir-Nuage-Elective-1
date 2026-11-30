@@ -130,6 +130,37 @@ const products = [
   },
 ];
 
+const defaultStoreSettings = {
+  homepage: {
+    heroEyebrow: "THE ART OF A LASTING IMPRESSION",
+    heroHeadline: "You deserve a scent",
+    heroHighlight: "lingers.",
+    heroDescription:
+      "Signature fragrances in matte black and gold, thoughtfully chosen to become part of your story.",
+    heroCaption: "01 / SIGNATURE COLLECTION",
+    bannerEyebrow: "THE JOUIR NUAGE TOUCH",
+    bannerHeadline: "Every bottle comes\ngift-ready in black.",
+    bannerDescription:
+      "Make every unboxing feel special. Your fragrance arrives with our signature velvet pouch and matte black gift bag.",
+  },
+  shop: {
+    storeName: "Jouir Nuage",
+    email: "hello@jouirnuage.com",
+    phone: "",
+    address: "",
+    hours: "Monday–Saturday · 10:00 AM–5:00 PM",
+    pickupSchedule: {
+      days: [1, 2, 3, 4, 5, 6],
+      openTime: "10:00",
+      closeTime: "17:00",
+    },
+  },
+  customization: {
+    accent: "#c5a46d",
+    accentDark: "#a98750",
+  },
+};
+
 class HttpError extends Error {
   constructor(status, message) {
     super(message);
@@ -250,6 +281,142 @@ function validateText(value, label, maxLength, required = true) {
   return text;
 }
 
+function validateImageSource(value) {
+  const source = validateText(value, "Image", 500, false);
+  if (!source) return "";
+  if (
+    /^assets\/[A-Za-z0-9._/-]+$/.test(source) &&
+    !source.split("/").includes("..")
+  ) {
+    return source;
+  }
+  let url;
+  try {
+    url = new URL(source);
+  } catch {
+    throw new HttpError(400, "Image must be an assets path or an HTTP(S) URL.");
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new HttpError(400, "Image must be an assets path or an HTTP(S) URL.");
+  }
+  return source;
+}
+
+function validateProduct(product) {
+  if (!product || typeof product !== "object" || Array.isArray(product)) {
+    throw new HttpError(400, "Product details must be an object.");
+  }
+  const id = validateText(product.id, "Product ID", 100);
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) {
+    throw new HttpError(400, "Product ID must contain lowercase letters, numbers, and hyphens.");
+  }
+  const category = validateText(product.category, "Category", 40);
+  if (!["Unisex", "Men's Perfume", "Women's Perfume"].includes(category)) {
+    throw new HttpError(400, "Choose a valid product category.");
+  }
+  const price = Number(product.price);
+  if (!Number.isFinite(price) || price < 250 || price > 300) {
+    throw new HttpError(400, "Price must be between 250 and 300.");
+  }
+  const stock = Number(product.stock);
+  if (!Number.isInteger(stock) || stock < 0 || stock > 100000) {
+    throw new HttpError(400, "Stock must be a whole number between 0 and 100000.");
+  }
+  if (!Array.isArray(product.images)) {
+    throw new HttpError(400, "Product images must be provided as a list.");
+  }
+  const images = product.images;
+  if (images.length > 5) throw new HttpError(400, "A product can have up to 5 images.");
+
+  return {
+    id,
+    name: validateText(product.name, "Product name", 80),
+    brand: "Jouir Nuage",
+    category,
+    price,
+    stock,
+    tag: validateText(product.tag, "Tag", 24, false) || "NEW",
+    images: images.map(validateImageSource).filter(Boolean),
+    notes: validateText(product.notes, "Fragrance notes", 120, false),
+    profile: validateText(product.profile, "Fragrance profile", 200, false),
+    sizes: validateText(product.sizes, "Size", 100, false),
+    description: validateText(product.description, "Description", 300, false),
+  };
+}
+
+function validateStoreSetting(settingKey, value) {
+  if (!Object.prototype.hasOwnProperty.call(defaultStoreSettings, settingKey)) {
+    throw new HttpError(404, "Store setting not found.");
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new HttpError(400, "Store setting must be an object.");
+  }
+
+  if (settingKey === "homepage") {
+    const limits = {
+      heroEyebrow: 60,
+      heroHeadline: 70,
+      heroHighlight: 35,
+      heroDescription: 180,
+      heroCaption: 80,
+      bannerEyebrow: 60,
+      bannerHeadline: 80,
+      bannerDescription: 220,
+    };
+    return Object.fromEntries(
+      Object.entries(limits).map(([field, limit]) => [
+        field,
+        validateText(value[field], field, limit, false),
+      ]),
+    );
+  }
+
+  if (settingKey === "customization") {
+    const accent = validateText(value.accent, "Primary accent", 7);
+    const accentDark = validateText(value.accentDark, "Secondary accent", 7);
+    if (!/^#[a-f0-9]{6}$/i.test(accent) || !/^#[a-f0-9]{6}$/i.test(accentDark)) {
+      throw new HttpError(400, "Accent colors must be six-digit hexadecimal colors.");
+    }
+    return { accent, accentDark };
+  }
+
+  const shop = value;
+  const emailInput = validateText(shop.email, "Email", 100, false);
+  const pickupSchedule = shop.pickupSchedule;
+  if (!pickupSchedule || typeof pickupSchedule !== "object") {
+    throw new HttpError(400, "Choose a valid pickup schedule.");
+  }
+  const days = pickupSchedule.days;
+  const isTime = (time) => {
+    if (typeof time !== "string" || !/^\d{2}:\d{2}$/.test(time)) return false;
+    const [hour, minute] = time.split(":").map(Number);
+    return hour <= 23 && minute <= 59;
+  };
+  if (
+    !Array.isArray(days) ||
+    !days.length ||
+    days.some((day) => !Number.isInteger(day) || day < 0 || day > 6) ||
+    new Set(days).size !== days.length ||
+    !isTime(pickupSchedule.openTime) ||
+    !isTime(pickupSchedule.closeTime) ||
+    pickupSchedule.openTime >= pickupSchedule.closeTime
+  ) {
+    throw new HttpError(400, "Choose valid pickup days and opening hours.");
+  }
+  return {
+    storeName: validateText(shop.storeName, "Store name", 60),
+    email: emailInput ? validateEmail(emailInput) : "",
+    phone: validateText(shop.phone, "Phone", 40, false),
+    address: validateText(shop.address, "Address", 160, false),
+    hours: validateText(shop.hours, "Hours", 100, false),
+    pickupSchedule: {
+      days,
+      openTime: pickupSchedule.openTime,
+      closeTime: pickupSchedule.closeTime,
+    },
+  };
+}
+
 function orderQuery(whereClause) {
   return `SELECT o.id, o.customer_id AS "customerId",
                  o.customer_name AS "customerName", o.email, o.phone,
@@ -267,7 +434,21 @@ function orderQuery(whereClause) {
                      'image', oi.image
                    ) ORDER BY oi.name) FILTER (WHERE oi.order_id IS NOT NULL),
                    '[]'::json
-                 ) AS items
+                 ) AS items,
+                 COALESCE(
+                   (
+                     SELECT json_agg(json_build_object(
+                       'id', om.id,
+                       'sender', om.sender,
+                       'text', om.message,
+                       'createdAt', om.created_at,
+                       'readByAdmin', om.read_by_admin
+                     ) ORDER BY om.created_at, om.id)
+                     FROM order_messages om
+                     WHERE om.order_id = o.id
+                   ),
+                   '[]'::json
+                 ) AS messages
           FROM orders o
           LEFT JOIN order_items oi ON oi.order_id = o.id
           ${whereClause}
@@ -279,7 +460,39 @@ function formatOrders(rows) {
   return rows.map((order) => ({
     ...order,
     total: Number(order.total),
-    messages: [],
+    messages: order.messages || [],
+  }));
+}
+
+function contactThreadQuery(whereClause) {
+  return `SELECT ct.id,
+                 concat_ws(' ', u.first_name, u.last_name) AS name,
+                 u.email, ct.subject, ct.product_name AS "productName",
+                 ct.message, ct.created_at AS "createdAt",
+                 ct.read_by_admin AS "read",
+                 COALESCE(
+                   (
+                     SELECT json_agg(json_build_object(
+                       'id', reply.id,
+                       'sender', reply.sender,
+                       'text', reply.message,
+                       'createdAt', reply.created_at
+                     ) ORDER BY reply.created_at, reply.id)
+                     FROM contact_thread_replies reply
+                     WHERE reply.thread_id = ct.id
+                   ),
+                   '[]'::json
+                 ) AS replies
+          FROM contact_threads ct
+          JOIN app_users u ON u.id = ct.customer_id
+          ${whereClause}
+          ORDER BY ct.created_at DESC`;
+}
+
+function formatContactThreads(rows) {
+  return rows.map((thread) => ({
+    ...thread,
+    replies: thread.replies || [],
   }));
 }
 
@@ -348,6 +561,213 @@ app.get("/api/auth/session", (request, response) => {
     .catch((error) => response.status(500).json({ error: "Unable to load session." }));
 });
 
+app.get("/api/contact-threads", requireCustomer, async (request, response, next) => {
+  try {
+    const { rows } = await pool.query(
+      contactThreadQuery("WHERE ct.customer_id = $1"),
+      [request.user.id],
+    );
+    response.json(formatContactThreads(rows));
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post("/api/contact-threads", requireCustomer, async (request, response, next) => {
+  try {
+    const subject = validateText(request.body.subject, "Subject", 100);
+    const message = validateText(request.body.message, "Message", 500);
+    const productId = validateText(request.body.productId, "Product", 100, false);
+    let productName = "";
+    if (productId) {
+      const { rows: productRows } = await pool.query(
+        "SELECT name FROM products WHERE id = $1",
+        [productId],
+      );
+      if (!productRows[0]) throw new HttpError(404, "Product not found.");
+      productName = productRows[0].name;
+    }
+
+    const id = crypto.randomUUID();
+    const { rows } = await pool.query(
+      `INSERT INTO contact_threads
+         (id, customer_id, subject, product_name, message)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING created_at`,
+      [id, request.user.id, subject, productName, message],
+    );
+    response.status(201).json({
+      id,
+      name: [request.user.firstName, request.user.lastName]
+        .filter(Boolean)
+        .join(" "),
+      email: request.user.email,
+      subject,
+      productName,
+      message,
+      createdAt: rows[0].created_at,
+      read: false,
+      replies: [],
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post(
+  "/api/contact-threads/:threadId/messages",
+  requireCustomer,
+  async (request, response, next) => {
+    let client;
+    let transactionStarted = false;
+    try {
+      const message = validateText(request.body.message, "Message", 500);
+      client = await pool.connect();
+      await client.query("BEGIN");
+      transactionStarted = true;
+      const thread = await client.query(
+        `SELECT id FROM contact_threads
+         WHERE id = $1 AND customer_id = $2 FOR UPDATE`,
+        [request.params.threadId, request.user.id],
+      );
+      if (!thread.rowCount) throw new HttpError(404, "Conversation not found.");
+      const { rows } = await client.query(
+        `INSERT INTO contact_thread_replies (thread_id, sender, message)
+         VALUES ($1, 'customer', $2)
+         RETURNING id, sender, message AS text, created_at AS "createdAt"`,
+        [request.params.threadId, message],
+      );
+      await client.query(
+        "UPDATE contact_threads SET read_by_admin = FALSE WHERE id = $1",
+        [request.params.threadId],
+      );
+      await client.query("COMMIT");
+      transactionStarted = false;
+      response.status(201).json(rows[0]);
+    } catch (error) {
+      if (client && transactionStarted) {
+        try {
+          await client.query("ROLLBACK");
+        } catch (rollbackError) {
+          console.error("Could not roll back customer reply:", rollbackError.message);
+        }
+      }
+      next(error);
+    } finally {
+      if (client) client.release();
+    }
+  },
+);
+
+app.delete(
+  "/api/contact-threads/:threadId",
+  requireCustomer,
+  async (request, response, next) => {
+    try {
+      await pool.query(
+        "DELETE FROM contact_threads WHERE id = $1 AND customer_id = $2",
+        [request.params.threadId, request.user.id],
+      );
+      response.status(204).end();
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+app.get(
+  "/api/admin/contact-threads",
+  requireAdmin,
+  async (request, response, next) => {
+    try {
+      const { rows } = await pool.query(contactThreadQuery(""));
+      response.json(formatContactThreads(rows));
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+app.post(
+  "/api/admin/contact-threads/:threadId/messages",
+  requireAdmin,
+  async (request, response, next) => {
+    let client;
+    let transactionStarted = false;
+    try {
+      const message = validateText(request.body.message, "Message", 500);
+      client = await pool.connect();
+      await client.query("BEGIN");
+      transactionStarted = true;
+      const thread = await client.query(
+        "SELECT id FROM contact_threads WHERE id = $1 FOR UPDATE",
+        [request.params.threadId],
+      );
+      if (!thread.rowCount) throw new HttpError(404, "Conversation not found.");
+      const { rows } = await client.query(
+        `INSERT INTO contact_thread_replies (thread_id, sender, message)
+         VALUES ($1, 'admin', $2)
+         RETURNING id, sender, message AS text, created_at AS "createdAt"`,
+        [request.params.threadId, message],
+      );
+      await client.query(
+        "UPDATE contact_threads SET read_by_admin = TRUE WHERE id = $1",
+        [request.params.threadId],
+      );
+      await client.query("COMMIT");
+      transactionStarted = false;
+      response.status(201).json(rows[0]);
+    } catch (error) {
+      if (client && transactionStarted) {
+        try {
+          await client.query("ROLLBACK");
+        } catch (rollbackError) {
+          console.error("Could not roll back administrator reply:", rollbackError.message);
+        }
+      }
+      next(error);
+    } finally {
+      if (client) client.release();
+    }
+  },
+);
+
+app.patch(
+  "/api/admin/contact-threads/:threadId",
+  requireAdmin,
+  async (request, response, next) => {
+    try {
+      if (typeof request.body.read !== "boolean") {
+        throw new HttpError(400, "Read status must be true or false.");
+      }
+      const result = await pool.query(
+        `UPDATE contact_threads SET read_by_admin = $1
+         WHERE id = $2 RETURNING id`,
+        [request.body.read, request.params.threadId],
+      );
+      if (!result.rowCount) throw new HttpError(404, "Conversation not found.");
+      response.status(204).end();
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+app.delete(
+  "/api/admin/contact-threads/:threadId",
+  requireAdmin,
+  async (request, response, next) => {
+    try {
+      await pool.query("DELETE FROM contact_threads WHERE id = $1", [
+        request.params.threadId,
+      ]);
+      response.status(204).end();
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
 app.post("/api/auth/register", async (request, response, next) => {
   try {
     const email = validateEmail(request.body.email);
@@ -405,6 +825,184 @@ app.post("/api/auth/logout", (request, response, next) => {
     response.status(204).end();
   });
 });
+
+app.get("/api/store-settings", async (request, response, next) => {
+  try {
+    const { rows } = await pool.query(
+      "SELECT setting_key, value FROM store_settings",
+    );
+    const settings = JSON.parse(JSON.stringify(defaultStoreSettings));
+    rows.forEach(({ setting_key: settingKey, value }) => {
+      if (settingKey === "shop") {
+        settings.shop = {
+          ...settings.shop,
+          ...value,
+          pickupSchedule: {
+            ...settings.shop.pickupSchedule,
+            ...value.pickupSchedule,
+          },
+        };
+      } else if (settings[settingKey]) {
+        settings[settingKey] = { ...settings[settingKey], ...value };
+      }
+    });
+    response.json(settings);
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.put(
+  "/api/admin/store-settings/:settingKey",
+  requireAdmin,
+  async (request, response, next) => {
+    try {
+      const settingKey = request.params.settingKey;
+      const value = validateStoreSetting(settingKey, request.body.value);
+      const { rows } = await pool.query(
+        `INSERT INTO store_settings (setting_key, value)
+         VALUES ($1, $2)
+         ON CONFLICT (setting_key) DO UPDATE SET value = EXCLUDED.value
+         RETURNING setting_key, value`,
+        [settingKey, JSON.stringify(value)],
+      );
+      response.json({ settingKey: rows[0].setting_key, value: rows[0].value });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+app.post(
+  "/api/admin/products",
+  requireAdmin,
+  async (request, response, next) => {
+    try {
+      const product = validateProduct(request.body);
+      const { rows: orderRows } = await pool.query(
+        "SELECT COALESCE(MIN(sort_order), 0) - 1 AS sort_order FROM products",
+      );
+      const { rows } = await pool.query(
+        `INSERT INTO products
+           (id, name, brand, category, price, tag, images, notes, profile,
+            sizes, description, stock, sort_order)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+         ON CONFLICT (id) DO NOTHING
+         RETURNING id, name, brand, category, price, tag, images, notes,
+                   profile, sizes, description, stock`,
+        [
+          product.id,
+          product.name,
+          product.brand,
+          product.category,
+          product.price,
+          product.tag,
+          JSON.stringify(product.images),
+          product.notes,
+          product.profile,
+          product.sizes,
+          product.description,
+          product.stock,
+          orderRows[0].sort_order,
+        ],
+      );
+      if (!rows[0]) throw new HttpError(409, "A product already uses that ID.");
+      response.status(201).json(rows[0]);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+app.put(
+  "/api/admin/products/:productId",
+  requireAdmin,
+  async (request, response, next) => {
+    let client;
+    let transactionStarted = false;
+    try {
+      const product = validateProduct({
+        ...request.body,
+        id: request.params.productId,
+      });
+      client = await pool.connect();
+      await client.query("BEGIN");
+      transactionStarted = true;
+      const currentProduct = await client.query(
+        "SELECT id FROM products WHERE id = $1 FOR UPDATE",
+        [product.id],
+      );
+      if (!currentProduct.rowCount) throw new HttpError(404, "Product not found.");
+      const { rows: reservedRows } = await client.query(
+        `SELECT COALESCE(SUM(oi.quantity), 0)::int AS quantity
+         FROM order_items oi
+         JOIN orders o ON o.id = oi.order_id
+         WHERE oi.product_id = $1 AND o.status NOT IN ('Cancelled', 'Collected')`,
+        [product.id],
+      );
+      if (product.stock < reservedRows[0].quantity) {
+        throw new HttpError(
+          409,
+          `Stock must cover the ${reservedRows[0].quantity} units reserved by open pickup orders.`,
+        );
+      }
+      const { rows } = await client.query(
+        `UPDATE products
+         SET name = $1, brand = $2, category = $3, price = $4, tag = $5,
+             images = $6, notes = $7, profile = $8, sizes = $9,
+             description = $10, stock = $11
+         WHERE id = $12
+         RETURNING id, name, brand, category, price, tag, images, notes,
+                   profile, sizes, description, stock`,
+        [
+          product.name,
+          product.brand,
+          product.category,
+          product.price,
+          product.tag,
+          JSON.stringify(product.images),
+          product.notes,
+          product.profile,
+          product.sizes,
+          product.description,
+          product.stock,
+          product.id,
+        ],
+      );
+      await client.query("COMMIT");
+      transactionStarted = false;
+      response.json(rows[0]);
+    } catch (error) {
+      if (client && transactionStarted) {
+        try {
+          await client.query("ROLLBACK");
+        } catch (rollbackError) {
+          console.error("Could not roll back product update:", rollbackError.message);
+        }
+      }
+      next(error);
+    } finally {
+      if (client) client.release();
+    }
+  },
+);
+
+app.delete(
+  "/api/admin/products/:productId",
+  requireAdmin,
+  async (request, response, next) => {
+    try {
+      const result = await pool.query(
+        "DELETE FROM products WHERE id = $1 RETURNING id",
+        [request.params.productId],
+      );
+      if (!result.rowCount) throw new HttpError(404, "Product not found.");
+      response.status(204).end();
+    } catch (error) {
+      next(error);
+    }
+  },
+);
 
 app.get("/api/products", async (request, response, next) => {
   try {
@@ -598,6 +1196,48 @@ app.get("/api/orders", requireCustomer, async (request, response, next) => {
   }
 });
 
+app.post(
+  "/api/orders/:orderId/messages",
+  requireCustomer,
+  async (request, response, next) => {
+    try {
+      const message = validateText(request.body.message, "Message", 500);
+      const order = await pool.query(
+        "SELECT id FROM orders WHERE id = $1 AND customer_id = $2",
+        [request.params.orderId, request.user.id],
+      );
+      if (!order.rowCount) throw new HttpError(404, "Order not found.");
+      const { rows } = await pool.query(
+        `INSERT INTO order_messages (order_id, sender, message)
+         VALUES ($1, 'customer', $2)
+         RETURNING id, sender, message AS text, created_at AS "createdAt",
+                   read_by_admin AS "readByAdmin"`,
+        [request.params.orderId, message],
+      );
+      response.status(201).json(rows[0]);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+app.delete(
+  "/api/orders/:orderId/messages",
+  requireCustomer,
+  async (request, response, next) => {
+    try {
+      await pool.query(
+        `DELETE FROM order_messages AS om USING orders AS o
+         WHERE om.order_id = o.id AND o.id = $1 AND o.customer_id = $2`,
+        [request.params.orderId, request.user.id],
+      );
+      response.status(204).end();
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
 app.get("/api/admin/orders", requireAdmin, async (request, response, next) => {
   try {
     const { rows } = await pool.query(orderQuery(""));
@@ -606,6 +1246,64 @@ app.get("/api/admin/orders", requireAdmin, async (request, response, next) => {
     next(error);
   }
 });
+
+app.post(
+  "/api/admin/orders/:orderId/messages",
+  requireAdmin,
+  async (request, response, next) => {
+    try {
+      const message = validateText(request.body.message, "Message", 500);
+      const order = await pool.query(
+        "SELECT id FROM orders WHERE id = $1",
+        [request.params.orderId],
+      );
+      if (!order.rowCount) throw new HttpError(404, "Order not found.");
+      const { rows } = await pool.query(
+        `INSERT INTO order_messages
+           (order_id, sender, message, read_by_admin)
+         VALUES ($1, 'admin', $2, TRUE)
+         RETURNING id, sender, message AS text, created_at AS "createdAt",
+                   read_by_admin AS "readByAdmin"`,
+        [request.params.orderId, message],
+      );
+      response.status(201).json(rows[0]);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+app.patch(
+  "/api/admin/orders/:orderId/messages/read",
+  requireAdmin,
+  async (request, response, next) => {
+    try {
+      await pool.query(
+        `UPDATE order_messages SET read_by_admin = TRUE
+         WHERE order_id = $1 AND sender = 'customer'`,
+        [request.params.orderId],
+      );
+      response.status(204).end();
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+app.delete(
+  "/api/admin/orders/:orderId/messages",
+  requireAdmin,
+  async (request, response, next) => {
+    try {
+      await pool.query("DELETE FROM order_messages WHERE order_id = $1", [
+        request.params.orderId,
+      ]);
+      response.status(204).end();
+    } catch (error) {
+      next(error);
+    }
+  },
+);
 
 app.patch(
   "/api/admin/orders/:orderId",
@@ -763,6 +1461,14 @@ async function initializeDatabase() {
       stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
       sort_order INTEGER NOT NULL DEFAULT 0
     );
+    CREATE TABLE IF NOT EXISTS store_settings (
+      setting_key TEXT PRIMARY KEY,
+      value JSONB NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS app_meta (
+      meta_key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS cart_items (
       user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
       product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
@@ -794,33 +1500,87 @@ async function initializeDatabase() {
       image TEXT NOT NULL DEFAULT '',
       PRIMARY KEY (order_id, product_id)
     );
+    CREATE TABLE IF NOT EXISTS order_messages (
+      id BIGSERIAL PRIMARY KEY,
+      order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+      sender TEXT NOT NULL CHECK (sender IN ('customer', 'admin')),
+      message TEXT NOT NULL CHECK (length(message) BETWEEN 1 AND 500),
+      read_by_admin BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS order_messages_order_created_idx
+      ON order_messages (order_id, created_at);
+    CREATE TABLE IF NOT EXISTS contact_threads (
+      id TEXT PRIMARY KEY,
+      customer_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+      subject TEXT NOT NULL,
+      product_name TEXT NOT NULL DEFAULT '',
+      message TEXT NOT NULL CHECK (length(message) BETWEEN 1 AND 500),
+      read_by_admin BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS contact_threads_customer_created_idx
+      ON contact_threads (customer_id, created_at DESC);
+    CREATE TABLE IF NOT EXISTS contact_thread_replies (
+      id BIGSERIAL PRIMARY KEY,
+      thread_id TEXT NOT NULL REFERENCES contact_threads(id) ON DELETE CASCADE,
+      sender TEXT NOT NULL CHECK (sender IN ('customer', 'admin')),
+      message TEXT NOT NULL CHECK (length(message) BETWEEN 1 AND 500),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS contact_thread_replies_thread_created_idx
+      ON contact_thread_replies (thread_id, created_at);
     CREATE INDEX IF NOT EXISTS orders_customer_created_idx
       ON orders (customer_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS orders_status_idx ON orders (status);
   `);
 
-  for (const [sortOrder, product] of products.entries()) {
+  const { rows: catalogState } = await pool.query(
+    "SELECT value FROM app_meta WHERE meta_key = 'catalog_seeded'",
+  );
+  if (!catalogState[0]) {
+    const { rows: existingProducts } = await pool.query(
+      "SELECT EXISTS(SELECT 1 FROM products) AS has_products",
+    );
+    if (!existingProducts[0].has_products) {
+      for (const [sortOrder, product] of products.entries()) {
+        await pool.query(
+          `INSERT INTO products
+             (id, name, brand, category, price, tag, images, notes, profile,
+              sizes, description, stock, sort_order)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+           ON CONFLICT (id) DO NOTHING`,
+          [
+            product.id,
+            product.name,
+            product.brand,
+            product.category,
+            product.price,
+            product.tag,
+            JSON.stringify(product.images),
+            product.notes,
+            product.profile,
+            product.sizes,
+            product.description,
+            product.stock,
+            sortOrder,
+          ],
+        );
+      }
+    }
     await pool.query(
-      `INSERT INTO products
-         (id, name, brand, category, price, tag, images, notes, profile,
-          sizes, description, stock, sort_order)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
-       ON CONFLICT (id) DO UPDATE SET sort_order = EXCLUDED.sort_order`,
-      [
-        product.id,
-        product.name,
-        product.brand,
-        product.category,
-        product.price,
-        product.tag,
-        JSON.stringify(product.images),
-        product.notes,
-        product.profile,
-        product.sizes,
-        product.description,
-        product.stock,
-        sortOrder,
-      ],
+      `INSERT INTO app_meta (meta_key, value)
+       VALUES ('catalog_seeded', 'true')
+       ON CONFLICT (meta_key) DO NOTHING`,
+    );
+  }
+
+  for (const [settingKey, value] of Object.entries(defaultStoreSettings)) {
+    await pool.query(
+      `INSERT INTO store_settings (setting_key, value)
+       VALUES ($1, $2)
+       ON CONFLICT (setting_key) DO NOTHING`,
+      [settingKey, JSON.stringify(value)],
     );
   }
 

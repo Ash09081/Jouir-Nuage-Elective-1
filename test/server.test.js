@@ -38,6 +38,41 @@ test("customer and admin order APIs reject unauthenticated requests", async () =
   );
 });
 
+test("customer and admin conversation APIs reject unauthenticated requests", async () => {
+  const requests = [
+    ["/api/contact-threads", "GET"],
+    ["/api/contact-threads", "POST"],
+    ["/api/contact-threads/thread/messages", "POST"],
+    ["/api/contact-threads/thread", "DELETE"],
+    ["/api/admin/contact-threads", "GET"],
+    ["/api/admin/contact-threads/thread/messages", "POST"],
+    ["/api/admin/contact-threads/thread", "PATCH"],
+    ["/api/admin/products", "POST"],
+    ["/api/admin/products/test-product", "PUT"],
+    ["/api/admin/products/test-product", "DELETE"],
+    ["/api/admin/store-settings/homepage", "PUT"],
+    ["/api/orders/order/messages", "POST"],
+    ["/api/orders/order/messages", "DELETE"],
+    ["/api/admin/orders/order/messages", "POST"],
+    ["/api/admin/orders/order/messages/read", "PATCH"],
+    ["/api/admin/orders/order/messages", "DELETE"],
+  ];
+  const responses = await Promise.all(
+    requests.map(([path, method]) =>
+      fetch(`${baseUrl}${path}`, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: method === "GET" || method === "DELETE" ? undefined : "{}",
+      }),
+    ),
+  );
+
+  assert.deepEqual(
+    responses.map((response) => response.status),
+    requests.map(() => 401),
+  );
+});
+
 test("private data and server source are not exposed as static files", async () => {
   const responses = await Promise.all([
     fetch(`${baseUrl}/data/store.json`),

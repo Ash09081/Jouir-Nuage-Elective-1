@@ -28,6 +28,43 @@ async function apiRequest(url, options = {}) {
   return result;
 }
 
+const storeSettingStorageKeys = {
+  homepage: "jouirHomepage",
+  shop: "jouirShopInfo",
+  customization: "jouirCustomization",
+};
+
+async function refreshProducts() {
+  const products = await apiRequest("/api/products");
+  const normalizedProducts = products.map((product) => ({
+    ...product,
+    price: Number(product.price),
+  }));
+  localStorage.setItem("jouirProducts", JSON.stringify(normalizedProducts));
+  window.dispatchEvent(new Event("server-products-updated"));
+  return normalizedProducts;
+}
+
+async function refreshStoreSettings() {
+  const settings = await apiRequest("/api/store-settings");
+  Object.entries(storeSettingStorageKeys).forEach(([settingKey, storageKey]) => {
+    localStorage.setItem(storageKey, JSON.stringify(settings[settingKey]));
+  });
+  window.dispatchEvent(new Event("server-store-settings-updated"));
+  return settings;
+}
+
+async function saveStoreSetting(settingKey, value) {
+  const result = await apiRequest(
+    `/api/admin/store-settings/${encodeURIComponent(settingKey)}`,
+    { method: "PUT", body: { value } },
+  );
+  const storageKey = storeSettingStorageKeys[settingKey];
+  localStorage.setItem(storageKey, JSON.stringify(result.value));
+  window.dispatchEvent(new Event("server-store-settings-updated"));
+  return result.value;
+}
+
 async function refreshOrderCache() {
   const endpoint =
     localStorage.getItem("jouirAdminSession") === "true"
@@ -39,10 +76,22 @@ async function refreshOrderCache() {
   return orders;
 }
 
+async function refreshContactThreads() {
+  const endpoint =
+    localStorage.getItem("jouirAdminSession") === "true"
+      ? "/api/admin/contact-threads"
+      : "/api/contact-threads";
+  const threads = await apiRequest(endpoint);
+  localStorage.setItem("jouirSharedMessages", JSON.stringify(threads));
+  window.dispatchEvent(new Event("server-contact-threads-updated"));
+  return threads;
+}
+
 async function syncServerUser(user) {
   localStorage.removeItem("jouirAdminSession");
   localStorage.removeItem("jouirDemoUser");
   localStorage.removeItem("jouirCustomerAccounts");
+  localStorage.removeItem("jouirSharedMessages");
 
   if (user?.role === "admin") {
     localStorage.setItem("jouirAdminSession", "true");
@@ -61,23 +110,14 @@ async function syncServerUser(user) {
     );
   }
 
-  const products = await apiRequest("/api/products");
-  localStorage.setItem(
-    "jouirProducts",
-    JSON.stringify(
-      products.map((product) => ({
-        ...product,
-        price: Number(product.price),
-      })),
-    ),
-  );
-  localStorage.setItem("jouirProductCatalogVersion", "provided-product-images-v4");
+  await Promise.all([refreshProducts(), refreshStoreSettings()]);
 
   if (user?.role === "customer") {
     const [cart, orders] = await Promise.all([
       apiRequest("/api/cart"),
       apiRequest("/api/orders"),
     ]);
+    await refreshContactThreads();
     localStorage.setItem(
       `jouirCart:${encodeURIComponent(user.email.trim().toLowerCase())}`,
       JSON.stringify(
@@ -89,9 +129,10 @@ async function syncServerUser(user) {
     );
     localStorage.setItem("jouirPickupOrders", JSON.stringify(orders));
   } else if (user?.role === "admin") {
-    await refreshOrderCache();
+    await Promise.all([refreshOrderCache(), refreshContactThreads()]);
   } else {
     localStorage.removeItem("jouirPickupOrders");
+    localStorage.removeItem("jouirSharedMessages");
   }
 }
 
@@ -218,35 +259,6 @@ defaultProducts.forEach((product) => {
   product.stock = 10;
 });
 
-const legacyProductIds = new Set([
-  "acqua-di-gio",
-  "oud-palao",
-  "libre-eau-de-parfum",
-  "wood-sage-sea-salt",
-  "daisy-eau-so-fresh",
-  "velvet-petals-mist",
-]);
-const productCatalogVersion = "provided-product-images-v4";
-if (localStorage.getItem("jouirProductCatalogVersion") !== productCatalogVersion) {
-  const savedProducts = JSON.parse(localStorage.getItem("jouirProducts") || "null");
-  const customProducts = Array.isArray(savedProducts)
-    ? savedProducts
-        .filter((product) => !legacyProductIds.has(product.id))
-        .filter((product) => !defaultProducts.some((seed) => seed.id === product.id))
-        .map((product) => ({
-          ...product,
-          brand: "Jouir Nuage",
-          price: Math.max(250, Math.min(300, Math.round(Number(product.price) || 250))),
-          stock: 10,
-          sizes: "250 ml",
-        }))
-    : [];
-  localStorage.setItem(
-    "jouirProducts",
-    JSON.stringify([...defaultProducts, ...customProducts]),
-  );
-  localStorage.setItem("jouirProductCatalogVersion", productCatalogVersion);
-}
 const products = JSON.parse(localStorage.getItem("jouirProducts") || "null") || defaultProducts;
 const escapeHTML = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (character) => {
@@ -803,50 +815,6 @@ function getPickupSlots(schedule, now = new Date()) {
   return slots;
 }
 
-if (localStorage.getItem("jouirPickupStockMode") !== "collected-v1") {
-  const legacyOrders = readStoredObject("jouirPickupOrders", []);
-  const legacyProducts = readStoredObject("jouirProducts", products);
-  const restoreQuantities = new Map();
-  let ordersChanged = false;
-
-  legacyOrders.forEach((order) => {
-    if (order.status === "Collected" && order.stockReserved) {
-      order.stockReserved = false;
-      order.stockDeducted = true;
-      ordersChanged = true;
-    } else if (
-      order.status !== "Collected" &&
-      order.status !== "Cancelled" &&
-      order.stockReserved
-    ) {
-      (order.items || []).forEach((item) => {
-        restoreQuantities.set(
-          item.productId,
-          (restoreQuantities.get(item.productId) || 0) +
-            Number(item.quantity),
-        );
-      });
-      order.stockReserved = false;
-      order.stockDeducted = false;
-      ordersChanged = true;
-    }
-  });
-
-  if (restoreQuantities.size) {
-    const restoredProducts = legacyProducts.map((product) => ({
-      ...product,
-      stock:
-        Number(product.stock ?? 10) +
-        (restoreQuantities.get(product.id) || 0),
-    }));
-    localStorage.setItem("jouirProducts", JSON.stringify(restoredProducts));
-  }
-  if (ordersChanged) {
-    localStorage.setItem("jouirPickupOrders", JSON.stringify(legacyOrders));
-  }
-  localStorage.setItem("jouirPickupStockMode", "collected-v1");
-}
-
 function pickupChatMarkup(order, viewer) {
   const messages = Array.isArray(order.messages) ? order.messages : [];
   const renderedMessages = messages.length
@@ -903,42 +871,6 @@ function contactChatMarkup(thread, viewer) {
   return `<section class="pickup-chat" aria-label="Contact chat"><h3>Contact chat</h3><ol class="pickup-chat-messages" aria-live="polite">${renderedMessages}</ol><form class="pickup-chat-form" data-contact-chat-form data-thread-id="${escapeHTML(thread.id)}"><label>${label}<textarea name="message" rows="3" maxlength="500" required></textarea></label><button class="pickup-chat-submit" type="submit">${buttonLabel}</button></form></section>`;
 }
 
-function savePickupChatMessage(orderId, sender, text) {
-  const messageText = String(text || "").trim();
-  if (!orderId || !messageText || messageText.length > 500) return false;
-  if (sender === "admin" && localStorage.getItem("jouirAdminSession") !== "true") {
-    return false;
-  }
-  if (sender !== "admin" && sender !== "customer") return false;
-
-  const orders = readStoredObject("jouirPickupOrders", []);
-  const order = orders.find((item) => item.id === orderId);
-  if (!order) return false;
-  if (
-    sender === "customer" &&
-    (localStorage.getItem("jouirDemoUser") || "").toLowerCase() !==
-      String(order.email || "").toLowerCase()
-  ) {
-    return false;
-  }
-
-  if (!Array.isArray(order.messages)) order.messages = [];
-  if (sender === "admin") {
-    order.messages.forEach((message) => {
-      if (message.sender === "customer") message.readByAdmin = true;
-    });
-  }
-  order.messages.push({
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    sender,
-    text: messageText,
-    createdAt: new Date().toISOString(),
-    ...(sender === "customer" ? { readByAdmin: false } : {}),
-  });
-  localStorage.setItem("jouirPickupOrders", JSON.stringify(orders));
-  return true;
-}
-
 function unreadPickupChatCount(orders = readStoredObject("jouirPickupOrders", [])) {
   return orders.filter(
     (order) =>
@@ -949,99 +881,6 @@ function unreadPickupChatCount(orders = readStoredObject("jouirPickupOrders", []
           message.sender === "customer" && message.readByAdmin !== true,
       ),
   ).length;
-}
-
-function markPickupChatsRead(orders) {
-  let changed = false;
-  orders.forEach((order) => {
-    if (order.status === "Collected" || !Array.isArray(order.messages)) return;
-    order.messages.forEach((message) => {
-      if (message.sender === "customer" && message.readByAdmin !== true) {
-        message.readByAdmin = true;
-        changed = true;
-      }
-    });
-  });
-  if (changed) {
-    localStorage.setItem("jouirPickupOrders", JSON.stringify(orders));
-  }
-}
-
-function saveContactChatMessage(threadId, sender, text) {
-  const messageText = String(text || "").trim();
-  if (!threadId || !messageText || messageText.length > 500) return false;
-  if (sender === "admin" && localStorage.getItem("jouirAdminSession") !== "true") {
-    return false;
-  }
-  if (sender !== "admin" && sender !== "customer") return false;
-
-  const messages = readStoredObject("jouirMessages", []);
-  const thread = messages.find((item) => item.id === threadId);
-  if (!thread) return false;
-  if (
-    sender === "customer" &&
-    (localStorage.getItem("jouirDemoUser") || "").toLowerCase() !==
-      String(thread.email || "").toLowerCase()
-  ) {
-    return false;
-  }
-
-  if (!Array.isArray(thread.replies)) thread.replies = [];
-  thread.replies.push({
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    sender,
-    text: messageText,
-    createdAt: new Date().toISOString(),
-  });
-  thread.read = sender === "admin";
-  localStorage.setItem("jouirMessages", JSON.stringify(messages));
-  return true;
-}
-
-function deletePickupChat(orderId, actor) {
-  if (actor === "admin" && localStorage.getItem("jouirAdminSession") !== "true") {
-    return false;
-  }
-  if (actor !== "admin" && actor !== "customer") return false;
-
-  const orders = readStoredObject("jouirPickupOrders", []);
-  const order = orders.find((item) => item.id === orderId);
-  if (!order) return false;
-  if (
-    actor === "customer" &&
-    (localStorage.getItem("jouirDemoUser") || "").toLowerCase() !==
-      String(order.email || "").toLowerCase()
-  ) {
-    return false;
-  }
-
-  order.messages = [];
-  localStorage.setItem("jouirPickupOrders", JSON.stringify(orders));
-  return true;
-}
-
-function deleteContactChat(threadId, actor) {
-  if (actor === "admin" && localStorage.getItem("jouirAdminSession") !== "true") {
-    return false;
-  }
-  if (actor !== "admin" && actor !== "customer") return false;
-
-  const messages = readStoredObject("jouirMessages", []);
-  const thread = messages.find((item) => item.id === threadId);
-  if (!thread) return false;
-  if (
-    actor === "customer" &&
-    (localStorage.getItem("jouirDemoUser") || "").toLowerCase() !==
-      String(thread.email || "").toLowerCase()
-  ) {
-    return false;
-  }
-
-  localStorage.setItem(
-    "jouirMessages",
-    JSON.stringify(messages.filter((item) => item.id !== threadId)),
-  );
-  return true;
 }
 
 const cartContent = document.getElementById("cart-content");
@@ -1280,7 +1119,7 @@ if (customerOrdersList) {
           new Date(second.createdAt).getTime() -
           new Date(first.createdAt).getTime(),
       );
-    const contactThreads = readStoredObject("jouirMessages", [])
+    const contactThreads = readStoredObject("jouirSharedMessages", [])
       .filter(
         (thread) =>
           String(thread.email || "").toLowerCase() === email.toLowerCase(),
@@ -1325,32 +1164,34 @@ if (customerOrdersList) {
     }
   };
 
-  customerOrdersList.addEventListener("submit", (event) => {
+  customerOrdersList.addEventListener("submit", async (event) => {
     const pickupForm = event.target.closest("[data-pickup-chat-form]");
     const contactForm = event.target.closest("[data-contact-chat-form]");
     if (!pickupForm && !contactForm) return;
     event.preventDefault();
     const form = pickupForm || contactForm;
     const formData = new FormData(form);
-    const sent = pickupForm
-      ? savePickupChatMessage(
-          pickupForm.dataset.orderId,
-          "customer",
-          formData.get("message"),
-        )
-      : saveContactChatMessage(
-          contactForm.dataset.threadId,
-          "customer",
-          formData.get("message"),
+    try {
+      if (pickupForm) {
+        await apiRequest(
+          `/api/orders/${encodeURIComponent(pickupForm.dataset.orderId)}/messages`,
+          { method: "POST", body: { message: formData.get("message") } },
         );
-    if (!sent) {
-      toast("Unable to send your message. Please log in to the matching account.");
-      return;
+        await refreshOrderCache();
+      } else {
+        await apiRequest(
+          `/api/contact-threads/${encodeURIComponent(contactForm.dataset.threadId)}/messages`,
+          { method: "POST", body: { message: formData.get("message") } },
+        );
+        await refreshContactThreads();
+      }
+      renderCustomerOrders();
+    } catch (error) {
+      toast(`Unable to send your message: ${error.message}`);
     }
-    renderCustomerOrders();
   });
 
-  customerOrdersList.addEventListener("click", (event) => {
+  customerOrdersList.addEventListener("click", async (event) => {
     const pickupButton = event.target.closest("[data-delete-pickup-chat]");
     const contactButton = event.target.closest("[data-delete-contact-chat]");
     if (!pickupButton && !contactButton) return;
@@ -1362,22 +1203,35 @@ if (customerOrdersList) {
       return;
     }
 
-    const deleted = pickupButton
-      ? deletePickupChat(pickupButton.dataset.deletePickupChat, "customer")
-      : deleteContactChat(contactButton.dataset.deleteContactChat, "customer");
-    if (!deleted) {
-      toast("Unable to delete this chat. Log in to the matching customer account.");
-      return;
+    try {
+      if (pickupButton) {
+        await apiRequest(
+          `/api/orders/${encodeURIComponent(pickupButton.dataset.deletePickupChat)}/messages`,
+          { method: "DELETE" },
+        );
+        await refreshOrderCache();
+      } else {
+        await apiRequest(
+          `/api/contact-threads/${encodeURIComponent(contactButton.dataset.deleteContactChat)}`,
+          { method: "DELETE" },
+        );
+        await refreshContactThreads();
+      }
+      renderCustomerOrders();
+      toast("The entire chat was deleted.");
+    } catch (error) {
+      toast(`Unable to delete this chat: ${error.message}`);
     }
-    renderCustomerOrders();
-    toast("The entire chat was deleted.");
   });
+
+  window.addEventListener("server-orders-updated", renderCustomerOrders);
+  window.addEventListener("server-contact-threads-updated", renderCustomerOrders);
 
   window.addEventListener("storage", (event) => {
     if (
       !event.key ||
       event.key === "jouirPickupOrders" ||
-      event.key === "jouirMessages"
+      event.key === "jouirSharedMessages"
     ) {
       renderCustomerOrders();
     }
@@ -1482,36 +1336,29 @@ if (contactForm) {
     }
   }
 
-  contactForm.addEventListener("submit", (event) => {
+  contactForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const formData = new FormData(contactForm);
-    const messages = readStoredObject("jouirMessages", []);
-    const thread = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      name: String(formData.get("name")).trim(),
-      email: String(formData.get("email")).trim().toLowerCase(),
-      subject: formData.get("subject"),
-      productName: contactProduct
-        ? contactProduct.name
-        : "",
-      message: String(formData.get("message")).trim(),
-      createdAt: new Date().toISOString(),
-      read: false,
-      replies: [],
-    };
-    messages.unshift(thread);
-    localStorage.setItem("jouirMessages", JSON.stringify(messages));
-    contactForm.reset();
-    if (
-      signedInEmail &&
-      signedInEmail.toLowerCase() === thread.email.toLowerCase()
-    ) {
-      window.location.href = `my-orders.html?contact=${encodeURIComponent(thread.id)}`;
+    if (!signedInEmail || localStorage.getItem("jouirAdminSession") === "true") {
+      toast("Please log in or sign up as a customer before sending an inquiry.");
       return;
     }
-    toast(
-      "Message sent to the store chat. Log in or sign up with this email to see replies in My Orders.",
-    );
+
+    const formData = new FormData(contactForm);
+    try {
+      const thread = await apiRequest("/api/contact-threads", {
+        method: "POST",
+        body: {
+          subject: formData.get("subject"),
+          productId: formData.get("productId"),
+          message: formData.get("message"),
+        },
+      });
+      await refreshContactThreads();
+      contactForm.reset();
+      window.location.href = `my-orders.html?contact=${encodeURIComponent(thread.id)}`;
+    } catch (error) {
+      toast(`Unable to send your inquiry: ${error.message}`);
+    }
   });
 }
 
@@ -1521,7 +1368,7 @@ if (adminPage && localStorage.getItem("jouirAdminSession") !== "true") {
 }
 
 if (adminPage && localStorage.getItem("jouirAdminSession") === "true") {
-  const messages = () => readStoredObject("jouirMessages", []);
+  const messages = () => readStoredObject("jouirSharedMessages", []);
   const homepage = () =>
     readStoredObject("jouirHomepage", storageDefaults.homepage);
   const shopInfo = () => readStoredObject("jouirShopInfo", storageDefaults.shop);
@@ -1646,12 +1493,17 @@ if (adminPage && localStorage.getItem("jouirAdminSession") === "true") {
     window.addEventListener("storage", (event) => {
       if (
         !event.key ||
-        ["jouirProducts", "jouirPickupOrders", "jouirMessages"].includes(event.key)
+        ["jouirProducts", "jouirPickupOrders", "jouirSharedMessages"].includes(event.key)
       ) {
         updateDashboardStats();
       }
     });
+    window.addEventListener("server-products-updated", updateDashboardStats);
     window.addEventListener("server-orders-updated", updateDashboardStats);
+    window.addEventListener(
+      "server-contact-threads-updated",
+      updateDashboardStats,
+    );
   }
 
   if (productForm && productList) {
@@ -1688,7 +1540,7 @@ if (adminPage && localStorage.getItem("jouirAdminSession") === "true") {
         "SAVE PRODUCT ↗";
       document.getElementById("cancel-product-edit").hidden = true;
     };
-    productForm.addEventListener("submit", (event) => {
+    productForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       const currentProducts = readStoredObject("jouirProducts", defaultProducts);
       const editingId = productInputs.id.value;
@@ -1698,11 +1550,6 @@ if (adminPage && localStorage.getItem("jouirAdminSession") === "true") {
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-|-$/g, "") || `fragrance-${Date.now()}`;
-      const reserved = editingId ? reservedQuantity(editingId) : 0;
-      if (Number(productInputs.stock.value) < reserved) {
-        toast(`Stock must cover the ${reserved} unit${reserved === 1 ? "" : "s"} reserved by open pickup orders.`);
-        return;
-      }
       const product = {
         ...(currentProducts.find((item) => item.id === editingId) || {}),
         id:
@@ -1728,19 +1575,34 @@ if (adminPage && localStorage.getItem("jouirAdminSession") === "true") {
           productInputs.description.value.trim() ||
           "Discover this fragrance from Jouir Nuage.",
       };
-      const updatedProducts = editingId
-        ? currentProducts.map((item) => (item.id === editingId ? product : item))
-        : [product, ...currentProducts];
-      localStorage.setItem("jouirProducts", JSON.stringify(updatedProducts));
-      resetProductForm();
-      renderProducts();
-      if (dashboardProducts) dashboardProducts.textContent = updatedProducts.length;
-      toast(editingId ? "Product updated." : "Product added to your shop.");
+      const saveButton = document.getElementById("save-product-button");
+      saveButton.disabled = true;
+      try {
+        if (editingId) {
+          await apiRequest(
+            `/api/admin/products/${encodeURIComponent(editingId)}`,
+            { method: "PUT", body: product },
+          );
+        } else {
+          await apiRequest("/api/admin/products", {
+            method: "POST",
+            body: product,
+          });
+        }
+        await refreshProducts();
+        resetProductForm();
+        renderProducts();
+        toast(editingId ? "Product updated." : "Product added to your shop.");
+      } catch (error) {
+        toast(`Unable to save product: ${error.message}`);
+      } finally {
+        saveButton.disabled = false;
+      }
     });
     document
       .getElementById("cancel-product-edit")
       .addEventListener("click", resetProductForm);
-    productList.addEventListener("click", (event) => {
+    productList.addEventListener("click", async (event) => {
       const editButton = event.target.closest("[data-edit-product]");
       const deleteButton = event.target.closest("[data-delete-product]");
       const currentProducts = readStoredObject("jouirProducts", defaultProducts);
@@ -1768,28 +1630,35 @@ if (adminPage && localStorage.getItem("jouirAdminSession") === "true") {
         productForm.scrollIntoView({ behavior: "smooth" });
       }
       if (deleteButton) {
-        const updatedProducts = currentProducts.filter(
-          (item) => item.id !== deleteButton.dataset.deleteProduct,
-        );
-        localStorage.setItem("jouirProducts", JSON.stringify(updatedProducts));
-        renderProducts();
-        if (dashboardProducts) {
-          dashboardProducts.textContent = updatedProducts.length;
+        try {
+          await apiRequest(
+            `/api/admin/products/${encodeURIComponent(deleteButton.dataset.deleteProduct)}`,
+            { method: "DELETE" },
+          );
+          await refreshProducts();
+          renderProducts();
+          toast("Product removed from your shop.");
+        } catch (error) {
+          toast(`Unable to remove product: ${error.message}`);
         }
-        toast("Product removed from your shop.");
       }
     });
     renderProducts();
+    window.addEventListener("server-products-updated", renderProducts);
   }
 
   const homepageForm = document.getElementById("homepage-form");
   if (homepageForm) {
     fillForm(homepageForm, homepage());
-    homepageForm.addEventListener("submit", (event) => {
+    homepageForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       const values = Object.fromEntries(new FormData(homepageForm).entries());
-      localStorage.setItem("jouirHomepage", JSON.stringify(values));
-      toast("Homepage and banner content saved.");
+      try {
+        await saveStoreSetting("homepage", values);
+        toast("Homepage and banner content saved.");
+      } catch (error) {
+        toast(`Unable to save homepage: ${error.message}`);
+      }
     });
   }
   const shopInfoForm = document.getElementById("shop-info-form");
@@ -1827,7 +1696,7 @@ if (adminPage && localStorage.getItem("jouirAdminSession") === "true") {
     };
     shopInfoForm.addEventListener("change", updateScheduleSummary);
     updateScheduleSummary();
-    shopInfoForm.addEventListener("submit", (event) => {
+    shopInfoForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       const values = Object.fromEntries(new FormData(shopInfoForm).entries());
       delete values.pickupDay;
@@ -1848,35 +1717,47 @@ if (adminPage && localStorage.getItem("jouirAdminSession") === "true") {
       }
       values.pickupSchedule = pickupSchedule;
       values.hours = formatPickupHours(pickupSchedule);
-      localStorage.setItem("jouirShopInfo", JSON.stringify(values));
-      updateScheduleSummary();
-      toast("Shop information saved.");
+      try {
+        await saveStoreSetting("shop", values);
+        updateScheduleSummary();
+        toast("Shop information saved.");
+      } catch (error) {
+        toast(`Unable to save shop information: ${error.message}`);
+      }
     });
   }
   const customizationForm = document.getElementById("customization-form");
   if (customizationForm) {
     fillForm(customizationForm, customization());
-    const saveCustomization = () => {
+    const saveCustomization = async () => {
       const values = Object.fromEntries(
         new FormData(customizationForm).entries(),
       );
-      localStorage.setItem("jouirCustomization", JSON.stringify(values));
+      await saveStoreSetting("customization", values);
       document.documentElement.style.setProperty("--gold", values.accent);
       document.documentElement.style.setProperty(
         "--gold2",
         values.accentDark,
       );
     };
-    customizationForm.addEventListener("submit", (event) => {
+    customizationForm.addEventListener("submit", async (event) => {
       event.preventDefault();
-      saveCustomization();
-      toast("Website colors saved.");
+      try {
+        await saveCustomization();
+        toast("Website colors saved.");
+      } catch (error) {
+        toast(`Unable to save website colors: ${error.message}`);
+      }
     });
     document
       .getElementById("preview-customization")
-      .addEventListener("click", () => {
-        saveCustomization();
-        window.open("admin-preview.html", "_blank", "noopener");
+      .addEventListener("click", async () => {
+        try {
+          await saveCustomization();
+          window.open("admin-preview.html", "_blank", "noopener");
+        } catch (error) {
+          toast(`Unable to save website colors: ${error.message}`);
+        }
       });
   }
 
@@ -1896,25 +1777,22 @@ if (adminPage && localStorage.getItem("jouirAdminSession") === "true") {
         })
         .join("");
     };
-    messageList.addEventListener("submit", (event) => {
+    messageList.addEventListener("submit", async (event) => {
       const form = event.target.closest("[data-contact-chat-form]");
       if (!form) return;
       event.preventDefault();
       const formData = new FormData(form);
-      if (
-        !saveContactChatMessage(
-          form.dataset.threadId,
-          "admin",
-          formData.get("message"),
-        )
-      ) {
-        toast("Unable to send the reply. Refresh the page and try again.");
-        return;
+      try {
+        await apiRequest(
+          `/api/admin/contact-threads/${encodeURIComponent(form.dataset.threadId)}/messages`,
+          { method: "POST", body: { message: formData.get("message") } },
+        );
+        await refreshContactThreads();
+      } catch (error) {
+        toast(`Unable to send the reply: ${error.message}`);
       }
-      renderMessages();
-      updateMessageCount();
     });
-    messageList.addEventListener("click", (event) => {
+    messageList.addEventListener("click", async (event) => {
       const toggleButton = event.target.closest("[data-toggle-message]");
       const deleteButton = event.target.closest("[data-delete-message]");
       if (
@@ -1925,27 +1803,35 @@ if (adminPage && localStorage.getItem("jouirAdminSession") === "true") {
       ) {
         return;
       }
-      let updatedMessages = messages();
-      if (toggleButton) {
-        updatedMessages = updatedMessages.map((message) =>
-          message.id === toggleButton.dataset.toggleMessage
-            ? { ...message, read: !message.read }
-            : message,
-        );
-      }
-      if (deleteButton) {
-        updatedMessages = updatedMessages.filter(
-          (message) => message.id !== deleteButton.dataset.deleteMessage,
-        );
-      }
-      if (toggleButton || deleteButton) {
-        localStorage.setItem("jouirMessages", JSON.stringify(updatedMessages));
-        renderMessages();
-        updateMessageCount();
+      try {
+        if (toggleButton) {
+          const thread = messages().find(
+            (message) => message.id === toggleButton.dataset.toggleMessage,
+          );
+          if (!thread) return;
+          await apiRequest(
+            `/api/admin/contact-threads/${encodeURIComponent(thread.id)}`,
+            { method: "PATCH", body: { read: !thread.read } },
+          );
+        } else if (deleteButton) {
+          await apiRequest(
+            `/api/admin/contact-threads/${encodeURIComponent(deleteButton.dataset.deleteMessage)}`,
+            { method: "DELETE" },
+          );
+        } else {
+          return;
+        }
+        await refreshContactThreads();
+      } catch (error) {
+        toast(`Unable to update the inquiry: ${error.message}`);
       }
     });
+    window.addEventListener("server-contact-threads-updated", () => {
+      renderMessages();
+      updateMessageCount();
+    });
     window.addEventListener("storage", (event) => {
-      if (!event.key || event.key === "jouirMessages") {
+      if (!event.key || event.key === "jouirSharedMessages") {
         renderMessages();
         updateMessageCount();
       }
@@ -1955,6 +1841,7 @@ if (adminPage && localStorage.getItem("jouirAdminSession") === "true") {
   const orderList = document.getElementById("admin-orders-list");
   if (orderList) {
     const orders = () => readStoredObject("jouirPickupOrders", []);
+    let markingPickupMessagesRead = false;
     const nextStatus = {
       Pending: "Confirmed",
       Confirmed: "Ready for Pickup",
@@ -1962,7 +1849,35 @@ if (adminPage && localStorage.getItem("jouirAdminSession") === "true") {
     };
     const renderOrders = () => {
       const currentOrders = orders();
-      markPickupChatsRead(currentOrders);
+      const unreadOrderIds = currentOrders
+        .filter(
+          (order) =>
+            order.status !== "Collected" &&
+            Array.isArray(order.messages) &&
+            order.messages.some(
+              (message) =>
+                message.sender === "customer" && message.readByAdmin !== true,
+            ),
+        )
+        .map((order) => order.id);
+      if (unreadOrderIds.length && !markingPickupMessagesRead) {
+        markingPickupMessagesRead = true;
+        Promise.all(
+          unreadOrderIds.map((orderId) =>
+            apiRequest(
+              `/api/admin/orders/${encodeURIComponent(orderId)}/messages/read`,
+              { method: "PATCH" },
+            ),
+          ),
+        )
+          .then(() => refreshOrderCache())
+          .catch((error) =>
+            toast(`Unable to mark pickup messages as read: ${error.message}`),
+          )
+          .finally(() => {
+            markingPickupMessagesRead = false;
+          });
+      }
       const visibleOrders = currentOrders.filter(
         (order) => order.status !== "Collected",
       );
@@ -1989,22 +1904,20 @@ if (adminPage && localStorage.getItem("jouirAdminSession") === "true") {
         .join("");
     };
 
-    orderList.addEventListener("submit", (event) => {
+    orderList.addEventListener("submit", async (event) => {
       const form = event.target.closest("[data-pickup-chat-form]");
       if (!form) return;
       event.preventDefault();
       const formData = new FormData(form);
-      if (
-        !savePickupChatMessage(
-          form.dataset.orderId,
-          "admin",
-          formData.get("message"),
-        )
-      ) {
-        toast("Unable to send the reply. Refresh the page and try again.");
-        return;
+      try {
+        await apiRequest(
+          `/api/admin/orders/${encodeURIComponent(form.dataset.orderId)}/messages`,
+          { method: "POST", body: { message: formData.get("message") } },
+        );
+        await refreshOrderCache();
+      } catch (error) {
+        toast(`Unable to send the reply: ${error.message}`);
       }
-      renderOrders();
     });
 
     orderList.addEventListener("click", async (event) => {
@@ -2013,19 +1926,19 @@ if (adminPage && localStorage.getItem("jouirAdminSession") === "true") {
       const advanceButton = event.target.closest("[data-advance-order]");
       const cancelButton = event.target.closest("[data-cancel-order]");
       if (deleteChatButton) {
-        if (
-          !window.confirm(
-            "Delete this entire chat for both the customer and the shop? The pickup order will remain.",
-          )
-        ) {
+        if (!window.confirm("Delete this pickup chat for both parties?")) {
           return;
         }
-        if (!deletePickupChat(deleteChatButton.dataset.deletePickupChat, "admin")) {
-          toast("Unable to delete the pickup chat.");
-          return;
+        try {
+          await apiRequest(
+            `/api/admin/orders/${encodeURIComponent(deleteChatButton.dataset.deletePickupChat)}/messages`,
+            { method: "DELETE" },
+          );
+          await refreshOrderCache();
+          toast("The pickup chat was deleted.");
+        } catch (error) {
+          toast(`Unable to delete the pickup chat: ${error.message}`);
         }
-        renderOrders();
-        toast("The pickup chat was deleted.");
         return;
       }
       if (deleteOrderButton) {
@@ -2147,12 +2060,15 @@ if (localStorage.getItem("jouirAdminSession") !== "true") {
   window.addEventListener("storage", updateCartBadge);
 }
 
-if (localStorage.getItem("jouirAdminSession") === "true") {
+if (
+  localStorage.getItem("jouirAdminSession") === "true" ||
+  localStorage.getItem("jouirDemoUser")
+) {
   window.setInterval(async () => {
     try {
-      await refreshOrderCache();
+      await Promise.all([refreshOrderCache(), refreshContactThreads()]);
     } catch (error) {
-      console.error("Could not refresh shared orders.", error);
+      console.error("Could not refresh shared conversations.", error);
     }
   }, 10000);
 }
