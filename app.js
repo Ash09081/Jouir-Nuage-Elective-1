@@ -33,6 +33,7 @@ const storeSettingStorageKeys = {
   shop: "jouirShopInfo",
   customization: "jouirCustomization",
 };
+let serverPollingStarted = false;
 
 async function refreshProducts() {
   const products = await apiRequest("/api/products");
@@ -133,6 +134,20 @@ async function syncServerUser(user) {
   } else {
     localStorage.removeItem("jouirPickupOrders");
     localStorage.removeItem("jouirSharedMessages");
+  }
+
+  if (
+    !serverPollingStarted &&
+    (user?.role === "customer" || user?.role === "admin")
+  ) {
+    serverPollingStarted = true;
+    window.setInterval(async () => {
+      try {
+        await Promise.all([refreshOrderCache(), refreshContactThreads()]);
+      } catch (error) {
+        console.error("Could not refresh shared conversations.", error);
+      }
+    }, 10000);
   }
 }
 
@@ -2060,16 +2075,4 @@ if (localStorage.getItem("jouirAdminSession") !== "true") {
   window.addEventListener("storage", updateCartBadge);
 }
 
-if (
-  localStorage.getItem("jouirAdminSession") === "true" ||
-  localStorage.getItem("jouirDemoUser")
-) {
-  window.setInterval(async () => {
-    try {
-      await Promise.all([refreshOrderCache(), refreshContactThreads()]);
-    } catch (error) {
-      console.error("Could not refresh shared conversations.", error);
-    }
-  }, 10000);
-}
 })();
