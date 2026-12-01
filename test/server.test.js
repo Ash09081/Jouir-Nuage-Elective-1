@@ -51,6 +51,7 @@ test("customer and admin conversation APIs reject unauthenticated requests", asy
     ["/api/admin/products/test-product", "PUT"],
     ["/api/admin/products/test-product", "DELETE"],
     ["/api/admin/store-settings/homepage", "PUT"],
+    ["/api/orders/order/cancel", "POST"],
     ["/api/orders/order/messages", "POST"],
     ["/api/orders/order/messages", "DELETE"],
     ["/api/admin/orders/order/messages", "POST"],

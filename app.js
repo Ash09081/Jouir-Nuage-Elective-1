@@ -1220,7 +1220,11 @@ if (customerOrdersList) {
               `<li>${escapeHTML(item.name)} × ${Number(item.quantity)} <span>${money(Number(item.unitPrice) * Number(item.quantity))}</span></li>`,
           )
           .join("");
-        return `<article class="pickup-order-card" id="pickup-order-${escapeHTML(order.id)}"><div class="pickup-order-heading"><div><span class="admin-message-subject">PICKUP ORDER · ${escapeHTML(order.status)}</span><strong>${escapeHTML(order.customerName)}</strong><span>${escapeHTML(createdAt)}</span></div><div><b>${money(Number(order.total))}</b></div></div><p class="pickup-order-meta">Order ${escapeHTML(order.id)} · Pickup: ${escapeHTML(order.pickupSlotLabel || order.pickupPreference || "To be scheduled")} · Pay at pickup</p><p class="pickup-order-meta">Pickup location: ${escapeHTML(order.pickupLocation)}</p><ul class="pickup-order-items">${items}</ul>${pickupChatMarkup(order, "customer")}</article>`;
+        const cancelAction =
+          order.status === "Pending"
+            ? `<div class="customer-order-actions"><button class="customer-order-cancel" type="button" data-cancel-customer-order="${escapeHTML(order.id)}">CANCEL ORDER</button></div>`
+            : "";
+        return `<article class="pickup-order-card" id="pickup-order-${escapeHTML(order.id)}"><div class="pickup-order-heading"><div><span class="admin-message-subject">PICKUP ORDER · ${escapeHTML(order.status)}</span><strong>${escapeHTML(order.customerName)}</strong><span>${escapeHTML(createdAt)}</span></div><div><b>${money(Number(order.total))}</b></div></div><p class="pickup-order-meta">Order ${escapeHTML(order.id)} · Pickup: ${escapeHTML(order.pickupSlotLabel || order.pickupPreference || "To be scheduled")} · Pay at pickup</p><p class="pickup-order-meta">Pickup location: ${escapeHTML(order.pickupLocation)}</p>${cancelAction}<ul class="pickup-order-items">${items}</ul>${pickupChatMarkup(order, "customer")}</article>`;
       })
       .join("");
     const contactMarkup = contactThreads
@@ -1293,6 +1297,32 @@ if (customerOrdersList) {
   });
 
   customerOrdersList.addEventListener("click", async (event) => {
+    const cancelOrderButton = event.target.closest("[data-cancel-customer-order]");
+    if (cancelOrderButton) {
+      if (
+        !window.confirm(
+          "Cancel this pending order? It will remain in your order history as Cancelled.",
+        )
+      ) {
+        return;
+      }
+
+      cancelOrderButton.disabled = true;
+      try {
+        await apiRequest(
+          `/api/orders/${encodeURIComponent(cancelOrderButton.dataset.cancelCustomerOrder)}/cancel`,
+          { method: "POST" },
+        );
+        await refreshOrderCache();
+        toast("Your order was cancelled.");
+      } catch (error) {
+        toast(`Unable to cancel this order: ${error.message}`);
+      } finally {
+        if (cancelOrderButton.isConnected) cancelOrderButton.disabled = false;
+      }
+      return;
+    }
+
     const pickupButton = event.target.closest("[data-delete-pickup-chat]");
     const contactButton = event.target.closest("[data-delete-contact-chat]");
     if (!pickupButton && !contactButton) return;

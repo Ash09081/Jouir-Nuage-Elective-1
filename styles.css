@@ -2723,6 +2723,29 @@ footer {
   justify-content: space-between;
   gap: 12px;
 }
+.customer-order-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: 10px 0 4px;
+}
+.customer-order-cancel {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #d8c6c1;
+  background: #fff;
+  color: #9a5c50;
+  font-size: 9px;
+  letter-spacing: 0.6px;
+  cursor: pointer;
+}
+.customer-order-cancel:hover {
+  border-color: #9a5c50;
+  background: #fbf7f5;
+}
+.customer-order-cancel:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
 .customer-conversations-heading {
   margin: 18px 0 0;
   color: #3b3730;

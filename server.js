@@ -1291,6 +1291,32 @@ app.get("/api/orders", requireCustomer, async (request, response, next) => {
 });
 
 app.post(
+  "/api/orders/:orderId/cancel",
+  requireCustomer,
+  async (request, response, next) => {
+    try {
+      const result = await pool.query(
+        `UPDATE orders SET status = 'Cancelled'
+         WHERE id = $1 AND customer_id = $2 AND status = 'Pending'
+         RETURNING id`,
+        [request.params.orderId, request.user.id],
+      );
+      if (!result.rowCount) {
+        const order = await pool.query(
+          "SELECT status FROM orders WHERE id = $1 AND customer_id = $2",
+          [request.params.orderId, request.user.id],
+        );
+        if (!order.rowCount) throw new HttpError(404, "Order not found.");
+        throw new HttpError(409, "Only pending orders can be cancelled.");
+      }
+      response.status(204).end();
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+app.post(
   "/api/orders/:orderId/messages",
   requireCustomer,
   async (request, response, next) => {
