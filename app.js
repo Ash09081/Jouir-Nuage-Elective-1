@@ -34,6 +34,8 @@ const storeSettingStorageKeys = {
   customization: "jouirCustomization",
 };
 let serverPollingStarted = false;
+let orderRefreshRequestId = 0;
+let contactRefreshRequestId = 0;
 
 async function refreshProducts() {
   const products = await apiRequest("/api/products");
@@ -67,24 +69,36 @@ async function saveStoreSetting(settingKey, value) {
 }
 
 async function refreshOrderCache() {
+  const requestId = ++orderRefreshRequestId;
   const endpoint =
     localStorage.getItem("jouirAdminSession") === "true"
       ? "/api/admin/orders"
       : "/api/orders";
   const orders = await apiRequest(endpoint);
-  localStorage.setItem("jouirPickupOrders", JSON.stringify(orders));
-  window.dispatchEvent(new Event("server-orders-updated"));
+  if (requestId === orderRefreshRequestId) {
+    const serializedOrders = JSON.stringify(orders);
+    if (localStorage.getItem("jouirPickupOrders") !== serializedOrders) {
+      localStorage.setItem("jouirPickupOrders", serializedOrders);
+      window.dispatchEvent(new Event("server-orders-updated"));
+    }
+  }
   return orders;
 }
 
 async function refreshContactThreads() {
+  const requestId = ++contactRefreshRequestId;
   const endpoint =
     localStorage.getItem("jouirAdminSession") === "true"
       ? "/api/admin/contact-threads"
       : "/api/contact-threads";
   const threads = await apiRequest(endpoint);
-  localStorage.setItem("jouirSharedMessages", JSON.stringify(threads));
-  window.dispatchEvent(new Event("server-contact-threads-updated"));
+  if (requestId === contactRefreshRequestId) {
+    const serializedThreads = JSON.stringify(threads);
+    if (localStorage.getItem("jouirSharedMessages") !== serializedThreads) {
+      localStorage.setItem("jouirSharedMessages", serializedThreads);
+      window.dispatchEvent(new Event("server-contact-threads-updated"));
+    }
+  }
   return threads;
 }
 
@@ -1149,6 +1163,20 @@ if (cartContent) {
 const customerOrdersList = document.getElementById("customer-orders-list");
 if (customerOrdersList) {
   const renderCustomerOrders = () => {
+    const activeElement = document.activeElement;
+    const activeChatForm =
+      activeElement instanceof HTMLTextAreaElement
+        ? activeElement.closest("[data-pickup-chat-form], [data-contact-chat-form]")
+        : null;
+    const activeChatDraft = activeChatForm
+      ? {
+          orderId: activeChatForm.dataset.orderId,
+          threadId: activeChatForm.dataset.threadId,
+          value: activeElement.value,
+          selectionStart: activeElement.selectionStart,
+          selectionEnd: activeElement.selectionEnd,
+        }
+      : null;
     const email = localStorage.getItem("jouirDemoUser");
     const loginRequired = document.getElementById("my-orders-login-required");
     const emptyState = document.getElementById("my-orders-empty");
@@ -1203,6 +1231,26 @@ if (customerOrdersList) {
       .join("");
     customerOrdersList.innerHTML = `${customerOrders.length ? '<h2 class="customer-conversations-heading">Pickup orders</h2>' : ""}${orderMarkup}${contactThreads.length ? '<h2 class="customer-conversations-heading">Contact chats</h2>' : ""}${contactMarkup}`;
 
+    if (activeChatDraft) {
+      const selector = activeChatDraft.threadId
+        ? "[data-contact-chat-form]"
+        : "[data-pickup-chat-form]";
+      const form = Array.from(customerOrdersList.querySelectorAll(selector)).find(
+        (candidate) =>
+          candidate.dataset.orderId === activeChatDraft.orderId &&
+          candidate.dataset.threadId === activeChatDraft.threadId,
+      );
+      const textarea = form?.querySelector('textarea[name="message"]');
+      if (textarea) {
+        textarea.value = activeChatDraft.value;
+        textarea.focus({ preventScroll: true });
+        textarea.setSelectionRange(
+          activeChatDraft.selectionStart,
+          activeChatDraft.selectionEnd,
+        );
+      }
+    }
+
     const requestedOrder = new URLSearchParams(window.location.search).get("order");
     const requestedContact = new URLSearchParams(window.location.search).get("contact");
     const requestedThread = requestedOrder
@@ -1228,12 +1276,14 @@ if (customerOrdersList) {
           `/api/orders/${encodeURIComponent(pickupForm.dataset.orderId)}/messages`,
           { method: "POST", body: { message: formData.get("message") } },
         );
+        pickupForm.querySelector('textarea[name="message"]').value = "";
         await refreshOrderCache();
       } else {
         await apiRequest(
           `/api/contact-threads/${encodeURIComponent(contactForm.dataset.threadId)}/messages`,
           { method: "POST", body: { message: formData.get("message") } },
         );
+        contactForm.querySelector('textarea[name="message"]').value = "";
         await refreshContactThreads();
       }
       renderCustomerOrders();
