@@ -13,6 +13,9 @@ const nodemailer = require("nodemailer");
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const ROOT = __dirname;
+const PAGES_ROOT = path.join(ROOT, "pages");
+const SCRIPTS_ROOT = path.join(ROOT, "scripts");
+const STYLES_ROOT = path.join(ROOT, "styles");
 const PASSWORD_LENGTH = 64;
 const scrypt = promisify(crypto.scrypt);
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
@@ -1503,21 +1506,21 @@ app.delete(
 app.use("/assets", express.static(path.join(ROOT, "assets"), { dotfiles: "deny" }));
 app.get("/", (request, response) => {
   response.setHeader("Cache-Control", "no-cache");
-  response.sendFile(path.join(ROOT, "index.html"));
+  response.sendFile(path.join(PAGES_ROOT, "index.html"));
 });
 app.get(/^\/[A-Za-z0-9-]+\.html$/, (request, response, next) => {
   response.setHeader("Cache-Control", "no-cache");
-  response.sendFile(path.join(ROOT, request.path.slice(1)), (error) => {
+  response.sendFile(path.join(PAGES_ROOT, request.path.slice(1)), (error) => {
     if (error) next();
   });
 });
 app.get("/app.js", (request, response) => {
   response.setHeader("Cache-Control", "no-cache");
-  response.sendFile(path.join(ROOT, "app.js"));
+  response.sendFile(path.join(SCRIPTS_ROOT, "app.js"));
 });
 app.get("/styles.css", (request, response) => {
   response.setHeader("Cache-Control", "no-cache");
-  response.sendFile(path.join(ROOT, "styles.css"));
+  response.sendFile(path.join(STYLES_ROOT, "styles.css"));
 });
 
 app.use("/api", (request, response) => {

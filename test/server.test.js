@@ -88,14 +88,21 @@ test("private data and server source are not exposed as static files", async () 
 });
 
 test("public pages and health checks remain available", async () => {
-  const [home, login, health] = await Promise.all([
-    fetch(`${baseUrl}/`),
-    fetch(`${baseUrl}/login.html`),
-    fetch(`${baseUrl}/api/health`),
-  ]);
+  const [home, login, health, script, stylesheet, productImage] =
+    await Promise.all([
+      fetch(`${baseUrl}/`),
+      fetch(`${baseUrl}/login.html`),
+      fetch(`${baseUrl}/api/health`),
+      fetch(`${baseUrl}/app.js`),
+      fetch(`${baseUrl}/styles.css`),
+      fetch(`${baseUrl}/assets/angels-share.jpg`),
+    ]);
 
   assert.equal(home.status, 200);
   assert.equal(login.status, 200);
+  assert.equal(script.status, 200);
+  assert.equal(stylesheet.status, 200);
+  assert.equal(productImage.status, 200);
   assert.deepEqual(await health.json(), {
     status: "ok",
     name: "Jouir Nuage",
