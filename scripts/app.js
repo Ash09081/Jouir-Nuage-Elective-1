@@ -1189,6 +1189,14 @@ if (cartContent) {
 const customerOrdersList = document.getElementById("customer-orders-list");
 if (customerOrdersList) {
   const renderCustomerOrders = () => {
+    const expandedCollectedOrderIds = new Set(
+      Array.from(
+        customerOrdersList.querySelectorAll(
+          "details[data-collected-order][open]",
+        ),
+        (details) => details.dataset.collectedOrder,
+      ),
+    );
     const activeElement = document.activeElement;
     const activeChatForm =
       activeElement instanceof HTMLTextAreaElement
@@ -1240,6 +1248,7 @@ if (customerOrdersList) {
     const orderMarkup = customerOrders
       .map((order) => {
         const createdAt = new Date(order.createdAt).toLocaleString();
+        const orderId = escapeHTML(order.id);
         const items = (order.items || [])
           .map(
             (item) =>
@@ -1250,7 +1259,11 @@ if (customerOrdersList) {
           order.status === "Pending"
             ? `<div class="customer-order-actions"><button class="customer-order-cancel" type="button" data-cancel-customer-order="${escapeHTML(order.id)}">CANCEL ORDER</button></div>`
             : "";
-        return `<article class="pickup-order-card" id="pickup-order-${escapeHTML(order.id)}"><div class="pickup-order-heading"><div><span class="admin-message-subject">PICKUP ORDER · ${escapeHTML(order.status)}</span><strong>${escapeHTML(order.customerName)}</strong><span>${escapeHTML(createdAt)}</span></div><div><b>${money(Number(order.total))}</b></div></div><p class="pickup-order-meta">Order ${escapeHTML(order.id)} · Pickup: ${escapeHTML(order.pickupSlotLabel || order.pickupPreference || "To be scheduled")} · Pay at pickup</p><p class="pickup-order-meta">Pickup location: ${escapeHTML(order.pickupLocation)}</p>${cancelAction}<ul class="pickup-order-items">${items}</ul>${pickupChatMarkup(order, "customer")}</article>`;
+        const orderDetails = `<div class="pickup-order-heading"><div><span class="admin-message-subject">PICKUP ORDER · ${escapeHTML(order.status)}</span><strong>${escapeHTML(order.customerName)}</strong><span>${escapeHTML(createdAt)}</span></div><div><b>${money(Number(order.total))}</b></div></div><p class="pickup-order-meta">Order ${orderId} · Pickup: ${escapeHTML(order.pickupSlotLabel || order.pickupPreference || "To be scheduled")} · Pay at pickup</p><p class="pickup-order-meta">Pickup location: ${escapeHTML(order.pickupLocation)}</p>${cancelAction}<ul class="pickup-order-items">${items}</ul>${pickupChatMarkup(order, "customer")}`;
+        if (order.status === "Collected") {
+          return `<details class="pickup-order-card pickup-order-card-collected" id="pickup-order-${orderId}" data-collected-order="${orderId}"${expandedCollectedOrderIds.has(order.id) ? " open" : ""}><summary class="pickup-order-compact-summary"><span class="pickup-order-compact-status">PICKUP ORDER · COLLECTED</span><span class="pickup-order-compact-meta">Order ${orderId} · ${escapeHTML(createdAt)}</span><strong>${money(Number(order.total))}</strong><span class="pickup-order-compact-toggle">VIEW DETAILS</span></summary><div class="pickup-order-collected-details">${orderDetails}</div></details>`;
+        }
+        return `<article class="pickup-order-card" id="pickup-order-${orderId}">${orderDetails}</article>`;
       })
       .join("");
     const contactMarkup = contactThreads
@@ -1949,8 +1962,15 @@ if (adminPage && localStorage.getItem("jouirAdminSession") === "true") {
 
   const messageList = document.getElementById("admin-messages-list");
   if (messageList) {
+    const minimizedMessageIds = new Set();
     const renderMessages = () => {
       const currentMessages = messages();
+      const currentMessageIds = new Set(
+        currentMessages.map((message) => message.id),
+      );
+      minimizedMessageIds.forEach((id) => {
+        if (!currentMessageIds.has(id)) minimizedMessageIds.delete(id);
+      });
       const unread = currentMessages.filter((message) => !message.read).length;
       const emptyState = document.getElementById("no-messages");
       const messageCount = document.getElementById("message-count");
@@ -1959,7 +1979,9 @@ if (adminPage && localStorage.getItem("jouirAdminSession") === "true") {
       messageList.innerHTML = currentMessages
         .map((message) => {
           const date = new Date(message.createdAt).toLocaleString();
-          return `<article class="admin-message${message.read ? " is-read" : ""}"><div class="admin-message-heading"><div><span class="admin-message-subject">${escapeHTML(message.subject)}</span><strong>${escapeHTML(message.name)}</strong><span class="admin-contact-email">${escapeHTML(message.email)}</span></div><time>${escapeHTML(date)}</time></div>${message.productName ? `<p class="admin-message-product">Regarding: ${escapeHTML(message.productName)}</p>` : ""}${contactChatMarkup(message, "admin")}<div class="admin-message-actions"><button type="button" class="table-action" data-toggle-message="${escapeHTML(message.id)}">${message.read ? "Mark unread" : "Mark read"}</button><button type="button" class="table-action danger" data-delete-message="${escapeHTML(message.id)}">Delete chat</button></div></article>`;
+          const minimized = minimizedMessageIds.has(message.id);
+          const id = escapeHTML(message.id);
+          return `<article class="admin-message${message.read ? " is-read" : ""}"><div class="admin-message-heading"><div><span class="admin-message-subject">${escapeHTML(message.subject)}</span><strong>${escapeHTML(message.name)}</strong><span class="admin-contact-email">${escapeHTML(message.email)}</span></div><div class="admin-message-card-controls"><time>${escapeHTML(date)}</time><button type="button" class="admin-message-control admin-message-minimize" data-minimize-message="${id}" aria-expanded="${!minimized}" aria-label="${minimized ? "Expand" : "Minimize"} chat" title="${minimized ? "Expand" : "Minimize"} chat">${minimized ? "+" : "−"}</button><button type="button" class="admin-message-control admin-message-delete" data-delete-message="${id}" aria-label="Delete chat" title="Delete chat">×</button></div></div><div class="admin-message-content"${minimized ? " hidden" : ""}>${message.productName ? `<p class="admin-message-product">Regarding: ${escapeHTML(message.productName)}</p>` : ""}${contactChatMarkup(message, "admin")}<div class="admin-message-actions"><button type="button" class="table-action" data-toggle-message="${id}">${message.read ? "Mark unread" : "Mark read"}</button></div></div></article>`;
         })
         .join("");
     };
@@ -1979,8 +2001,28 @@ if (adminPage && localStorage.getItem("jouirAdminSession") === "true") {
       }
     });
     messageList.addEventListener("click", async (event) => {
+      const minimizeButton = event.target.closest("[data-minimize-message]");
       const toggleButton = event.target.closest("[data-toggle-message]");
       const deleteButton = event.target.closest("[data-delete-message]");
+      if (minimizeButton) {
+        const messageId = minimizeButton.dataset.minimizeMessage;
+        const messageContent = minimizeButton
+          .closest(".admin-message")
+          ?.querySelector(".admin-message-content");
+        if (!messageContent) return;
+        const minimized = !messageContent.hidden;
+        messageContent.hidden = minimized;
+        if (minimized) minimizedMessageIds.add(messageId);
+        else minimizedMessageIds.delete(messageId);
+        minimizeButton.textContent = minimized ? "+" : "−";
+        minimizeButton.setAttribute("aria-expanded", String(!minimized));
+        minimizeButton.setAttribute(
+          "aria-label",
+          `${minimized ? "Expand" : "Minimize"} chat`,
+        );
+        minimizeButton.title = `${minimized ? "Expand" : "Minimize"} chat`;
+        return;
+      }
       if (
         deleteButton &&
         !window.confirm(
