@@ -428,6 +428,7 @@ function orderQuery(whereClause) {
                  o.pickup_slot_label AS "pickupSlotLabel",
                  o.pickup_location AS "pickupLocation", o.total, o.status,
                  o.created_at AS "createdAt",
+                 o.collected_at AS "collectedAt",
                  COALESCE(
                    json_agg(json_build_object(
                      'productId', oi.product_id,
@@ -1466,10 +1467,13 @@ app.patch(
           }
         }
       }
-      await client.query("UPDATE orders SET status = $1 WHERE id = $2", [
-        targetStatus,
-        order.id,
-      ]);
+      await client.query(
+        `UPDATE orders
+         SET status = $1,
+             collected_at = CASE WHEN $1 = 'Collected' THEN NOW() ELSE collected_at END
+         WHERE id = $2`,
+        [targetStatus, order.id],
+      );
       const updatedOrder = await client.query(orderQuery("WHERE o.id = $1"), [
         order.id,
       ]);
@@ -1621,6 +1625,7 @@ async function initializeDatabase() {
         CHECK (status IN ('Pending', 'Confirmed', 'Ready for Pickup', 'Collected', 'Cancelled')),
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS collected_at TIMESTAMPTZ;
     CREATE TABLE IF NOT EXISTS order_items (
       order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
       product_id TEXT NOT NULL,

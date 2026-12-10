@@ -1598,6 +1598,14 @@ if (adminPage && localStorage.getItem("jouirAdminSession") === "true") {
         (total, order) => total + Number(order.total),
         0,
       );
+      const today = new Date().toDateString();
+      const todaysSales = collectedOrders
+        .filter(
+          (order) =>
+            order.collectedAt &&
+            new Date(order.collectedAt).toDateString() === today,
+        )
+        .reduce((total, order) => total + Number(order.total), 0);
       const productsSold = collectedOrders.reduce(
         (total, order) =>
           total +
@@ -1623,6 +1631,8 @@ if (adminPage && localStorage.getItem("jouirAdminSession") === "true") {
           (order) => order.status !== "Collected" && order.status !== "Cancelled",
         ).length;
       document.getElementById("dashboard-sales").textContent = money(totalSales);
+      document.getElementById("dashboard-todays-sales").textContent =
+        money(todaysSales);
       document.getElementById("dashboard-products-sold").textContent =
         productsSold.toLocaleString("en-PH");
       document.getElementById("dashboard-unread-pickup").textContent =
