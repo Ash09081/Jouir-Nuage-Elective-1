@@ -1188,6 +1188,7 @@ if (cartContent) {
 
 const customerOrdersList = document.getElementById("customer-orders-list");
 if (customerOrdersList) {
+  const minimizedContactThreadIds = new Set();
   const renderCustomerOrders = () => {
     const expandedCollectedOrderIds = new Set(
       Array.from(
@@ -1242,6 +1243,12 @@ if (customerOrdersList) {
           new Date(second.createdAt).getTime() -
           new Date(first.createdAt).getTime(),
       );
+    const currentContactThreadIds = new Set(
+      contactThreads.map((thread) => thread.id),
+    );
+    minimizedContactThreadIds.forEach((id) => {
+      if (!currentContactThreadIds.has(id)) minimizedContactThreadIds.delete(id);
+    });
     const hasConversations = customerOrders.length > 0 || contactThreads.length > 0;
     emptyState.hidden = hasConversations;
     customerOrdersList.hidden = !hasConversations;
@@ -1269,7 +1276,9 @@ if (customerOrdersList) {
     const contactMarkup = contactThreads
       .map((thread) => {
         const createdAt = new Date(thread.createdAt).toLocaleString();
-        return `<article class="pickup-order-card" id="contact-thread-${escapeHTML(thread.id)}"><div class="pickup-order-heading"><div><span class="admin-message-subject">CONTACT · ${escapeHTML(thread.subject)}</span><strong>${escapeHTML(thread.name)}</strong><span>${escapeHTML(createdAt)}</span></div></div>${thread.productName ? `<p class="pickup-order-meta">Regarding: ${escapeHTML(thread.productName)}</p>` : ""}${contactChatMarkup(thread, "customer")}<button class="pickup-chat-delete" type="button" data-delete-contact-chat="${escapeHTML(thread.id)}">DELETE CHAT</button></article>`;
+        const id = escapeHTML(thread.id);
+        const minimized = minimizedContactThreadIds.has(thread.id);
+        return `<article class="pickup-order-card customer-contact-card" id="contact-thread-${id}"><div class="pickup-order-heading"><div><span class="admin-message-subject">CONTACT · ${escapeHTML(thread.subject)}</span><strong>${escapeHTML(thread.name)}</strong></div><div class="customer-contact-controls"><time>${escapeHTML(createdAt)}</time><button type="button" class="customer-contact-control" data-minimize-contact-chat="${id}" aria-expanded="${!minimized}" aria-label="${minimized ? "Expand" : "Minimize"} chat" title="${minimized ? "Expand" : "Minimize"} chat">${minimized ? "+" : "−"}</button><button type="button" class="customer-contact-control customer-contact-delete" data-delete-contact-chat="${id}" aria-label="Delete chat" title="Delete chat">×</button></div></div><div class="customer-contact-content"${minimized ? " hidden" : ""}>${thread.productName ? `<p class="pickup-order-meta">Regarding: ${escapeHTML(thread.productName)}</p>` : ""}${contactChatMarkup(thread, "customer")}</div></article>`;
       })
       .join("");
     customerOrdersList.innerHTML = `${customerOrders.length ? '<h2 class="customer-conversations-heading">Pickup orders</h2>' : ""}${orderMarkup}${contactThreads.length ? '<h2 class="customer-conversations-heading">Contact chats</h2>' : ""}${contactMarkup}`;
@@ -1336,6 +1345,29 @@ if (customerOrdersList) {
   });
 
   customerOrdersList.addEventListener("click", async (event) => {
+    const minimizeContactButton = event.target.closest(
+      "[data-minimize-contact-chat]",
+    );
+    if (minimizeContactButton) {
+      const threadId = minimizeContactButton.dataset.minimizeContactChat;
+      const contactContent = minimizeContactButton
+        .closest(".customer-contact-card")
+        ?.querySelector(".customer-contact-content");
+      if (!contactContent) return;
+      const minimized = !contactContent.hidden;
+      contactContent.hidden = minimized;
+      if (minimized) minimizedContactThreadIds.add(threadId);
+      else minimizedContactThreadIds.delete(threadId);
+      minimizeContactButton.textContent = minimized ? "+" : "−";
+      minimizeContactButton.setAttribute("aria-expanded", String(!minimized));
+      minimizeContactButton.setAttribute(
+        "aria-label",
+        `${minimized ? "Expand" : "Minimize"} chat`,
+      );
+      minimizeContactButton.title = `${minimized ? "Expand" : "Minimize"} chat`;
+      return;
+    }
+
     const cancelOrderButton = event.target.closest("[data-cancel-customer-order]");
     if (cancelOrderButton) {
       if (

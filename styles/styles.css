@@ -2852,6 +2852,52 @@ footer {
   display: grid;
   gap: 5px;
 }
+.pickup-order-heading .customer-contact-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.customer-contact-controls time {
+  margin-right: 4px;
+  color: #827b70;
+  font-size: 9px;
+}
+.customer-contact-control {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid #ded5c7;
+  border-radius: 3px;
+  background: #fff;
+  color: #80643d;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+.customer-contact-control:hover {
+  border-color: #b99a66;
+  background: #f7f2e9;
+}
+.customer-contact-control:focus-visible {
+  outline: 2px solid #171613;
+  outline-offset: 2px;
+}
+.customer-contact-delete {
+  color: #963c31;
+}
+.customer-contact-delete:hover {
+  border-color: #d6a49d;
+  background: #fff5f3;
+}
+.customer-contact-content[hidden] {
+  display: none;
+}
 .pickup-order-heading strong {
   font: 18px "Playfair Display", serif;
   font-weight: 400;
