@@ -1591,6 +1591,22 @@ if (adminPage && localStorage.getItem("jouirAdminSession") === "true") {
       const currentProducts = readStoredObject("jouirProducts", defaultProducts);
       const currentOrders = readStoredObject("jouirPickupOrders", []);
       const currentMessages = messages();
+      const collectedOrders = currentOrders.filter(
+        (order) => order.status === "Collected",
+      );
+      const totalSales = collectedOrders.reduce(
+        (total, order) => total + Number(order.total),
+        0,
+      );
+      const productsSold = collectedOrders.reduce(
+        (total, order) =>
+          total +
+          (order.items || []).reduce(
+            (orderTotal, item) => orderTotal + Number(item.quantity),
+            0,
+          ),
+        0,
+      );
       const lowStockProducts = currentProducts
         .map((product) => ({
           product,
@@ -1606,6 +1622,9 @@ if (adminPage && localStorage.getItem("jouirAdminSession") === "true") {
         currentOrders.filter(
           (order) => order.status !== "Collected" && order.status !== "Cancelled",
         ).length;
+      document.getElementById("dashboard-sales").textContent = money(totalSales);
+      document.getElementById("dashboard-products-sold").textContent =
+        productsSold.toLocaleString("en-PH");
       document.getElementById("dashboard-unread-pickup").textContent =
         unreadPickupChatCount(currentOrders);
       document.getElementById("dashboard-low-stock").textContent =
