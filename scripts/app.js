@@ -1,3 +1,12 @@
+const pageLoader = document.createElement("div");
+pageLoader.className = "page-loader";
+pageLoader.setAttribute("role", "status");
+pageLoader.setAttribute("aria-live", "polite");
+pageLoader.innerHTML =
+  '<span class="page-loader-spinner" aria-hidden="true"></span><span>LOADING JOUIR NUAGE</span>';
+document.body.prepend(pageLoader);
+document.body.setAttribute("aria-busy", "true");
+
 async function apiRequest(url, options = {}) {
   const headers = new Headers(options.headers || {});
   const requestOptions = {
@@ -193,6 +202,8 @@ async function syncServerUser(user) {
     notice.style.cssText =
       "position:fixed;z-index:9999;inset:1rem 1rem auto;padding:1rem;background:#7d1d1d;color:white;text-align:center;border-radius:8px";
     document.body.prepend(notice);
+    document.body.classList.add("app-ready");
+    document.body.setAttribute("aria-busy", "false");
     return;
   }
 
@@ -465,6 +476,10 @@ if (productName) {
   addButton.dataset.addToCart = product.id;
   addButton.disabled = stockCount <= 0;
   if (stockCount <= 0) addButton.textContent = "OUT OF STOCK";
+  const orderNowButton = document.getElementById("product-order-now");
+  orderNowButton.dataset.orderNow = product.id;
+  orderNowButton.disabled = stockCount <= 0;
+  if (stockCount <= 0) orderNowButton.textContent = "OUT OF STOCK";
   document.getElementById("product-inquiry-link").href =
     `contact.html?product=${encodeURIComponent(product.id)}`;
   mainImage.alt = `${product.name} by ${product.brand}`;
@@ -616,6 +631,17 @@ document.addEventListener("click", (event) => {
   const button = event.target.closest("[data-add-to-cart]");
   if (!button || button.disabled) return;
   void addProductToCart(button.dataset.addToCart);
+});
+
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-order-now]");
+  if (!button || button.disabled) return;
+  button.disabled = true;
+  if (await addProductToCart(button.dataset.orderNow, false)) {
+    window.location.href = "cart.html";
+    return;
+  }
+  button.disabled = false;
 });
 
 async function continueAsCustomer(email, successMessage) {
@@ -1029,7 +1055,7 @@ if (cartContent) {
         const image = product.images?.[0]
           ? `<img src="${escapeHTML(product.images[0])}" alt="${escapeHTML(product.name)}">`
           : `<div class="cart-image-placeholder" aria-hidden="true">JN</div>`;
-        return `<article class="cart-item"><a class="cart-item-image" href="${productUrl(product)}">${image}</a><div class="cart-item-main"><span class="product-brand">${escapeHTML(product.brand)}</span><a class="cart-item-name" href="${productUrl(product)}">${escapeHTML(product.name)}</a><p>${money(Number(product.price))} each</p>${unavailable ? '<p class="cart-stock-warning">Not enough stock is available. Remove this item or contact the shop.</p>' : ""}<div class="cart-quantity-controls"><button type="button" data-cart-decrease="${escapeHTML(item.productId)}" aria-label="Decrease quantity" ${item.quantity <= 1 || stock <= 0 ? "disabled" : ""}>−</button><span>${item.quantity}</span><button type="button" data-cart-increase="${escapeHTML(item.productId)}" aria-label="Increase quantity" ${item.quantity >= stock || stock <= 0 ? "disabled" : ""}>+</button><button type="button" class="cart-remove" data-cart-remove="${escapeHTML(item.productId)}">REMOVE</button></div></div><strong class="cart-item-total">${money(Number(product.price) * item.quantity)}</strong></article>`;
+        return `<article class="cart-item"><a class="cart-item-image" href="${productUrl(product)}">${image}</a><div class="cart-item-main"><span class="product-brand">${escapeHTML(product.brand)}</span><a class="cart-item-name" href="${productUrl(product)}">${escapeHTML(product.name)}</a><p>${money(Number(product.price))} each</p>${unavailable ? '<p class="cart-stock-warning">Not enough stock is available. Remove this item or contact the shop.</p>' : ""}<div class="cart-quantity-controls"><button type="button" data-cart-decrease="${escapeHTML(item.productId)}" aria-label="Decrease quantity" ${item.quantity <= 1 || stock <= 0 ? "disabled" : ""}>−</button><span>${item.quantity}</span><button type="button" data-cart-increase="${escapeHTML(item.productId)}" aria-label="Increase quantity" ${item.quantity >= stock || stock <= 0 ? "disabled" : ""}>+</button><button type="button" class="cart-remove" data-cart-remove="${escapeHTML(item.productId)}" aria-label="Remove ${escapeHTML(product.name)} from cart">REMOVE</button></div></div><strong class="cart-item-total">${money(Number(product.price) * item.quantity)}</strong></article>`;
       })
       .join("");
     document.getElementById("cart-line-count").textContent =
@@ -1448,7 +1474,7 @@ if (contactProduct && inquiryCard) {
   document.getElementById("contact-product-id").value = contactProduct.id;
   document.getElementById("contact-subject").value = "Product question";
   document.getElementById("contact-message").value =
-    `Hello, I'm interested in ${contactProduct.name}. Could you please share more details?`;
+    `Hello, I'm interested in ${contactProduct.name}. Could you confirm its current availability and share more details before I decide whether to place a pickup order?`;
 }
 
 const contactForm = document.getElementById("contact-form");
@@ -2053,12 +2079,18 @@ if (adminPage && localStorage.getItem("jouirAdminSession") === "true") {
             )
             .join("");
           const next = nextStatus[order.status];
+          const nextActionStyle =
+            order.status === "Pending"
+              ? "confirm"
+              : order.status === "Confirmed"
+                ? "ready"
+                : "collected";
           const actions =
             order.status === "Cancelled"
               ? `<button type="button" class="table-action danger" data-delete-order="${escapeHTML(order.id)}">Delete cancelled order</button>`
               : next
-                ? `<button type="button" class="table-action" data-advance-order="${escapeHTML(order.id)}">${order.status === "Pending" ? "Confirm order" : order.status === "Confirmed" ? "Mark ready for pickup" : "Mark collected"}</button><button type="button" class="table-action danger" data-cancel-order="${escapeHTML(order.id)}">${order.stockReserved || order.stockDeducted ? "Cancel and restock" : "Cancel order"}</button>`
-                : "";
+                ? `<button type="button" class="table-action order-action order-action-${nextActionStyle}" data-advance-order="${escapeHTML(order.id)}">${order.status === "Pending" ? "Confirm order" : order.status === "Confirmed" ? "Mark ready for pickup" : "Mark collected"}</button><button type="button" class="table-action danger order-action order-action-cancel" data-cancel-order="${escapeHTML(order.id)}">${order.stockReserved || order.stockDeducted ? "Cancel and restock" : "Cancel order"}</button>`
+              : "";
           return `<article class="pickup-order-card"><div class="pickup-order-heading"><div><span class="admin-message-subject">PICKUP ORDER · ${escapeHTML(order.status)}</span><strong>${escapeHTML(order.customerName)}</strong><a href="mailto:${encodeURIComponent(order.email)}">${escapeHTML(order.email)}</a><span>${escapeHTML(order.phone)}</span></div><div><b>${money(Number(order.total))}</b><time>${escapeHTML(createdAt)}</time></div></div><p class="pickup-order-meta">Order ${escapeHTML(order.id)} · Pickup: ${escapeHTML(order.pickupSlotLabel || order.pickupPreference || "To be scheduled")} · Pay at pickup</p><p class="pickup-order-meta">Pickup location: ${escapeHTML(order.pickupLocation)}</p><ul class="pickup-order-items">${items}</ul><div class="admin-message-actions">${actions}</div>${pickupChatMarkup(order, "admin")}</article>`;
         })
         .join("");
@@ -2220,4 +2252,6 @@ if (localStorage.getItem("jouirAdminSession") !== "true") {
   window.addEventListener("storage", updateCartBadge);
 }
 
+document.body.classList.add("app-ready");
+document.body.setAttribute("aria-busy", "false");
 })();
