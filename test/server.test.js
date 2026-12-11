@@ -57,6 +57,8 @@ test("customer and admin conversation APIs reject unauthenticated requests", asy
     ["/api/admin/orders/order/messages", "POST"],
     ["/api/admin/orders/order/messages/read", "PATCH"],
     ["/api/admin/orders/order/messages", "DELETE"],
+    ["/api/auth/account/email", "PATCH"],
+    ["/api/auth/account/password", "PATCH"],
   ];
   const responses = await Promise.all(
     requests.map(([path, method]) =>
@@ -88,10 +90,11 @@ test("private data and server source are not exposed as static files", async () 
 });
 
 test("public pages and health checks remain available", async () => {
-  const [home, login, health, script, stylesheet, productImage] =
+  const [home, login, accountSettings, health, script, stylesheet, productImage] =
     await Promise.all([
       fetch(`${baseUrl}/`),
       fetch(`${baseUrl}/login.html`),
+      fetch(`${baseUrl}/account-settings.html`),
       fetch(`${baseUrl}/api/health`),
       fetch(`${baseUrl}/app.js`),
       fetch(`${baseUrl}/styles.css`),
@@ -100,6 +103,7 @@ test("public pages and health checks remain available", async () => {
 
   assert.equal(home.status, 200);
   assert.equal(login.status, 200);
+  assert.equal(accountSettings.status, 200);
   assert.equal(script.status, 200);
   assert.equal(stylesheet.status, 200);
   assert.equal(productImage.status, 200);

@@ -189,10 +189,116 @@ async function syncServerUser(user) {
   }
 }
 
+function addCustomerNavigationLinks() {
+  document.querySelectorAll(".nav-links").forEach((navigation) => {
+    [
+      ["my-orders.html", "My Orders"],
+      ["account-settings.html", "Account Settings"],
+    ].forEach(([href, label]) => {
+      if (navigation.querySelector(`a[href="${href}"]`)) return;
+      const link = document.createElement("a");
+      link.href = href;
+      link.textContent = label;
+      if (window.location.pathname.toLowerCase().endsWith(`/${href}`)) {
+        link.classList.add("active");
+      }
+      navigation.appendChild(link);
+    });
+  });
+}
+
+function setupAccountSettings(user) {
+  const content = document.getElementById("account-settings-content");
+  if (!content) return;
+
+  const loginRequired = document.getElementById("account-settings-login-required");
+  if (user?.role !== "customer") {
+    loginRequired.hidden = false;
+    return;
+  }
+
+  content.hidden = false;
+  const emailInput = document.getElementById("account-email");
+  emailInput.value = user.email;
+
+  const emailForm = document.getElementById("change-email-form");
+  emailForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submitButton = emailForm.querySelector('button[type="submit"]');
+    const status = document.getElementById("change-email-status");
+    const currentPassword = document.getElementById("email-current-password");
+    submitButton.disabled = true;
+    status.textContent = "";
+    try {
+      const { user: updatedUser } = await apiRequest("/api/auth/account/email", {
+        method: "PATCH",
+        body: {
+          email: emailInput.value.trim().toLowerCase(),
+          currentPassword: currentPassword.value,
+        },
+      });
+      emailInput.value = updatedUser.email;
+      currentPassword.value = "";
+      document.querySelectorAll(".account-email").forEach((accountEmail) => {
+        accountEmail.textContent = updatedUser.email;
+      });
+      try {
+        await syncServerUser(updatedUser);
+        status.textContent = "Email address updated successfully.";
+      } catch (error) {
+        console.error("Email changed, but account data could not be refreshed.", error);
+        status.textContent = `Email updated, but account data could not be refreshed: ${error.message}`;
+      }
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+
+  const passwordForm = document.getElementById("change-password-form");
+  const confirmation = document.getElementById("confirm-new-password");
+  confirmation.addEventListener("input", () => {
+    confirmation.setCustomValidity("");
+  });
+  passwordForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const currentPassword = document.getElementById("password-current-password");
+    const newPassword = document.getElementById("new-password");
+    const submitButton = passwordForm.querySelector('button[type="submit"]');
+    const status = document.getElementById("change-password-status");
+    if (newPassword.value !== confirmation.value) {
+      confirmation.setCustomValidity("Passwords do not match.");
+      passwordForm.reportValidity();
+      return;
+    }
+    confirmation.setCustomValidity("");
+    submitButton.disabled = true;
+    status.textContent = "";
+    try {
+      await apiRequest("/api/auth/account/password", {
+        method: "PATCH",
+        body: {
+          currentPassword: currentPassword.value,
+          newPassword: newPassword.value,
+        },
+      });
+      passwordForm.reset();
+      status.textContent = "Password updated successfully.";
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+}
+
 (async function startStorefront() {
   try {
     const { user } = await apiRequest("/api/auth/session");
     await syncServerUser(user);
+    if (user?.role === "customer") addCustomerNavigationLinks();
+    setupAccountSettings(user);
   } catch (error) {
     console.error("Could not initialize the secure storefront session.", error);
     const notice = document.createElement("p");
@@ -2310,18 +2416,7 @@ if (localStorage.getItem("jouirAdminSession") !== "true") {
       actions.appendChild(login);
     }
   });
-  if (localStorage.getItem("jouirDemoUser")) {
-    document.querySelectorAll(".nav-links").forEach((navigation) => {
-      if (navigation.querySelector('a[href="my-orders.html"]')) return;
-      const ordersLink = document.createElement("a");
-      ordersLink.href = "my-orders.html";
-      ordersLink.textContent = "My Orders";
-      if (window.location.pathname.toLowerCase().endsWith("/my-orders.html")) {
-        ordersLink.classList.add("active");
-      }
-      navigation.appendChild(ordersLink);
-    });
-  }
+  if (localStorage.getItem("jouirDemoUser")) addCustomerNavigationLinks();
   updateCartBadge();
   window.addEventListener("storage", updateCartBadge);
 }

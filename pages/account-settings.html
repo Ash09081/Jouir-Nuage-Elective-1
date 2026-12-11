@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#11100e" />
+    <title>Account Settings — Jouir Nuage</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">J</span>
+        <span><b>JOUIR NUAGE</b><small>PERFUMES</small></span>
+      </a>
+      <button class="menu-toggle" aria-label="Toggle menu" aria-expanded="false">
+        ☰
+      </button>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="shop.html">Shop</a>
+        <a href="about.html">About</a>
+        <a href="contact.html">Contact</a>
+      </nav>
+      <div class="header-actions">
+        <a class="outline-btn" href="login.html">Log In <span>↗</span></a>
+      </div>
+    </header>
+    <main class="cart-page">
+      <div class="cart-heading">
+        <p class="eyebrow">YOUR JOUIR NUAGE ACCOUNT</p>
+        <h1>Account <em>settings</em></h1>
+        <p class="muted">Update the email address or password for your customer account.</p>
+      </div>
+      <section id="account-settings-login-required" class="cart-message" hidden>
+        <h2>Log in to manage your account</h2>
+        <p>Your account settings are available after you sign in.</p>
+        <a class="gold-btn" href="login.html">LOG IN TO CONTINUE</a>
+      </section>
+      <div id="account-settings-content" class="account-settings-grid" hidden>
+        <section class="cart-panel">
+          <h2>Change email address</h2>
+          <form id="change-email-form" class="account-settings-form">
+            <label for="account-email">New email address</label>
+            <input id="account-email" name="email" type="email" autocomplete="email" required />
+            <label for="email-current-password">Current password</label>
+            <input id="email-current-password" name="currentPassword" type="password" autocomplete="current-password" required />
+            <button class="gold-btn full-btn" type="submit">UPDATE EMAIL</button>
+            <p id="change-email-status" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+        <section class="cart-panel">
+          <h2>Change password</h2>
+          <form id="change-password-form" class="account-settings-form">
+            <label for="password-current-password">Current password</label>
+            <input id="password-current-password" name="currentPassword" type="password" autocomplete="current-password" required />
+            <label for="new-password">New password</label>
+            <input id="new-password" name="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="200" required />
+            <label for="confirm-new-password">Confirm new password</label>
+            <input id="confirm-new-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="200" required />
+            <button class="gold-btn full-btn" type="submit">UPDATE PASSWORD</button>
+            <p id="change-password-status" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+      </div>
+    </main>
+    <footer class="compact-footer">
+      <span>© 2026 JOUIR NUAGE</span><a href="index.html">BACK TO HOME ↑</a>
+    </footer>
+    <script src="app.js"></script>
+  </body>
+</html>

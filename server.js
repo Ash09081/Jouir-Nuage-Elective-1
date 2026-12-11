@@ -543,6 +543,7 @@ const loginLimiter = rateLimit({
 app.use("/api/auth/login", loginLimiter);
 app.use("/api/auth/register", loginLimiter);
 app.use("/api/auth/forgot-password", loginLimiter);
+app.use("/api/auth/account", loginLimiter);
 
 app.get("/api/health", (request, response) => {
   response.json({ status: "ok", name: "Jouir Nuage" });
@@ -565,6 +566,67 @@ app.get("/api/auth/session", (request, response) => {
       response.json({ user: publicUser(rows[0]) });
     })
     .catch((error) => response.status(500).json({ error: "Unable to load session." }));
+});
+
+app.patch("/api/auth/account/email", requireCustomer, async (request, response, next) => {
+  try {
+    const email = validateEmail(request.body.email);
+    const currentPassword = String(request.body.currentPassword || "");
+    const { rows: accountRows } = await pool.query(
+      "SELECT password_hash FROM app_users WHERE id = $1",
+      [request.user.id],
+    );
+    if (
+      !accountRows[0] ||
+      !(await verifyPassword(currentPassword, accountRows[0].password_hash))
+    ) {
+      throw new HttpError(401, "Your current password is incorrect.");
+    }
+
+    try {
+      const { rows } = await pool.query(
+        `UPDATE app_users SET email = $1
+         WHERE id = $2
+         RETURNING id, email, first_name, last_name, phone, role`,
+        [email, request.user.id],
+      );
+      if (!rows[0]) throw new HttpError(401, "Please log in to continue.");
+      response.json({ user: publicUser(rows[0]) });
+    } catch (error) {
+      if (error.code === "23505") {
+        throw new HttpError(409, "An account already uses this email.");
+      }
+      throw error;
+    }
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.patch("/api/auth/account/password", requireCustomer, async (request, response, next) => {
+  try {
+    const currentPassword = String(request.body.currentPassword || "");
+    const newPassword = String(request.body.newPassword || "");
+    if (newPassword.length < 8 || newPassword.length > 200) {
+      throw new HttpError(400, "Password must be at least 8 characters.");
+    }
+    const { rows } = await pool.query(
+      "SELECT password_hash FROM app_users WHERE id = $1",
+      [request.user.id],
+    );
+    if (!rows[0] || !(await verifyPassword(currentPassword, rows[0].password_hash))) {
+      throw new HttpError(401, "Your current password is incorrect.");
+    }
+
+    const passwordHash = await hashPassword(newPassword);
+    await pool.query("UPDATE app_users SET password_hash = $1 WHERE id = $2", [
+      passwordHash,
+      request.user.id,
+    ]);
+    response.json({ message: "Password updated successfully." });
+  } catch (error) {
+    next(error);
+  }
 });
 
 app.get("/api/contact-threads", requireCustomer, async (request, response, next) => {
